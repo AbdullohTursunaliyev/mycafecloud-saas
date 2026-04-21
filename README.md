@@ -1,5 +1,38 @@
-# Vue 3 + Vite
+# MyCafeCloud SaaS
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Vue 3 + Vite asosidagi SaaS boshqaruv paneli.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## Local
+
+```bash
+npm install
+npm run dev
+```
+
+API bazasi `.env` orqali boshqariladi:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
+```
+
+## Docker
+
+1. `.env.example` dan nusxa oling:
+
+```bash
+cp .env.example .env
+```
+
+2. Backend API manzilini kiriting:
+
+```env
+VITE_API_BASE_URL=http://host.docker.internal:8080/api
+```
+
+3. Konteynerni ishga tushiring:
+
+```bash
+docker compose up --build -d
+```
+
+Sahifa default holatda `http://localhost:4173` da ochiladi.

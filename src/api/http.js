@@ -1,7 +1,9 @@
 import axios from 'axios'
 
+const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
+
 export const http = axios.create({
-    baseURL: 'http://192.168.0.100:81/api',
+    baseURL: apiBase,
     timeout: 15000,
 })
 
