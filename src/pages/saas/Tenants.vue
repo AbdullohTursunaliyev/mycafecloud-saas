@@ -1,67 +1,141 @@
 <template>
-  <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:12px">
-    <el-input v-model="search" placeholder="Поиск по названию..." style="max-width:320px" />
-    <el-select v-model="status" placeholder="Статус" clearable style="width:180px">
-      <el-option label="active" value="active" />
-      <el-option label="suspended" value="suspended" />
-    </el-select>
-    <el-button @click="load" :loading="loading">Обновить</el-button>
-    <el-button type="primary" @click="openCreate">+ Создать клуб</el-button>
-  </div>
+  <section class="page-stack">
+    <div class="page-hero">
+      <div>
+        <p class="eyebrow">Tenantlar</p>
+        <h2 class="page-title">Klublarni aniq va qulay boshqaring</h2>
+        <p class="page-copy">
+          Yangi klub yarating, faoliyat holatini almashtiring va har bir tenant bo'yicha ichki boshqaruvni bir joyda yuriting.
+        </p>
+      </div>
 
-  <el-table :data="rows" border style="width:100%">
-    <el-table-column prop="id" label="ID" width="90" />
-    <el-table-column prop="name" label="Название" />
-    <el-table-column prop="status" label="Статус" width="140" />
-    <el-table-column label="Действия" width="260">
-      <template #default="{ row }">
-        <el-button size="small" @click="go(row)">Открыть</el-button>
-        <el-button
-            size="small"
-            :type="row.status === 'active' ? 'warning' : 'success'"
-            @click="toggle(row)"
-        >
-          {{ row.status === 'active' ? 'Suspend' : 'Activate' }}
-        </el-button>
-      </template>
-    </el-table-column>
-  </el-table>
+      <div class="hero-actions">
+        <el-button plain :loading="loading" @click="load">Yangilash</el-button>
+        <el-button type="primary" @click="openCreate">+ Yangi klub</el-button>
+      </div>
+    </div>
 
-  <div style="margin-top:12px;display:flex;justify-content:flex-end">
-    <el-pagination
-        layout="prev, pager, next"
-        :total="total"
-        :page-size="20"
-        v-model:current-page="page"
-        @current-change="load"
-    />
-  </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <p class="stat-label">Umumiy klub</p>
+        <p class="stat-value">{{ total }}</p>
+        <p class="stat-copy">Sistemadagi tenantlar soni</p>
+      </div>
 
-  <el-dialog v-model="createOpen" title="Создать клуб" width="420px">
-    <el-form>
-      <el-form-item label="Название">
-        <el-input v-model="createName" />
-      </el-form-item>
-      <el-form-item label="Статус">
-        <el-select v-model="createStatus" style="width:100%">
-          <el-option label="active" value="active" />
-          <el-option label="suspended" value="suspended" />
+      <div class="stat-card">
+        <p class="stat-label">Joriy sahifada faol</p>
+        <p class="stat-value">{{ activeCount }}</p>
+        <p class="stat-copy">Faol ishlayotgan klublar</p>
+      </div>
+
+      <div class="stat-card">
+        <p class="stat-label">To'xtatilgan</p>
+        <p class="stat-value">{{ suspendedCount }}</p>
+        <p class="stat-copy">Diqqat talab qiladigan tenantlar</p>
+      </div>
+    </div>
+
+    <el-card class="surface-card" shadow="never">
+      <div class="toolbar-grid">
+        <el-input
+          v-model="search"
+          clearable
+          placeholder="Klub nomi bo'yicha qidirish"
+          @keyup.enter="applyFilters"
+          @clear="applyFilters"
+        />
+
+        <el-select v-model="status" clearable placeholder="Holat" @change="applyFilters">
+          <el-option label="Faol" value="active" />
+          <el-option label="To'xtatilgan" value="suspended" />
         </el-select>
-      </el-form-item>
-    </el-form>
 
-    <template #footer>
-      <el-button @click="createOpen=false">Отмена</el-button>
-      <el-button type="primary" :loading="creating" @click="createTenant">Создать</el-button>
-    </template>
-  </el-dialog>
+        <div class="toolbar-actions">
+          <el-button :loading="loading" @click="applyFilters">Filtrlash</el-button>
+          <el-button text @click="resetFilters">Tozalash</el-button>
+        </div>
+      </div>
+
+      <el-table v-if="rows.length" :data="rows" border class="saas-table">
+        <el-table-column label="Klub" min-width="280">
+          <template #default="{ row }">
+            <div class="entity-cell">
+              <div class="entity-caption">Tenant #{{ row.id }}</div>
+              <div class="entity-title">{{ row.name }}</div>
+              <div class="entity-subtitle">SaaS tenant va operatorlar markazi</div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Holat" width="170">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)" round effect="light">
+              {{ statusLabel(row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Tezkor amallar" min-width="230">
+          <template #default="{ row }">
+            <div class="inline-actions">
+              <el-button size="small" @click="go(row)">Ochish</el-button>
+              <el-button
+                size="small"
+                :type="row.status === 'active' ? 'warning' : 'success'"
+                @click="toggle(row)"
+              >
+                {{ row.status === 'active' ? "To'xtatish" : 'Faollashtirish' }}
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div v-else class="empty-state">
+        <el-empty description="Hozircha klub topilmadi">
+          <el-button type="primary" @click="openCreate">Birinchi klubni yaratish</el-button>
+        </el-empty>
+      </div>
+
+      <div class="pagination-row">
+        <el-pagination
+          layout="prev, pager, next"
+          :total="total"
+          :page-size="20"
+          v-model:current-page="page"
+          @current-change="load"
+        />
+      </div>
+    </el-card>
+
+    <el-dialog v-model="createOpen" title="Yangi klub yaratish" width="460px">
+      <el-form label-position="top">
+        <el-form-item label="Klub nomi">
+          <el-input v-model="createName" placeholder="Masalan: Chilonzor Club" />
+        </el-form-item>
+
+        <el-form-item label="Holat">
+          <el-select v-model="createStatus" class="full-width">
+            <el-option label="Faol" value="active" />
+            <el-option label="To'xtatilgan" value="suspended" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="createOpen = false">Bekor qilish</el-button>
+        <el-button type="primary" :loading="creating" @click="createTenant">Yaratish</el-button>
+      </template>
+    </el-dialog>
+  </section>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { saasApi } from '../../api/saas'
 import { ElMessage } from 'element-plus'
+import { extractPaginated, statusLabel, statusTagType } from '../../utils/saas'
 
 const router = useRouter()
 
@@ -78,6 +152,9 @@ const creating = ref(false)
 const createName = ref('')
 const createStatus = ref('active')
 
+const activeCount = computed(() => rows.value.filter((row) => row.status === 'active').length)
+const suspendedCount = computed(() => rows.value.filter((row) => row.status === 'suspended').length)
+
 const load = async () => {
   loading.value = true
   try {
@@ -86,8 +163,10 @@ const load = async () => {
       search: search.value || undefined,
       status: status.value || undefined,
     })
-    rows.value = data.data.data
-    total.value = data.data.total
+    const result = extractPaginated(data)
+    rows.value = result.rows
+    total.value = result.total
+    page.value = result.currentPage
   } finally {
     loading.value = false
   }
@@ -95,12 +174,24 @@ const load = async () => {
 
 onMounted(load)
 
+const applyFilters = () => {
+  page.value = 1
+  load()
+}
+
+const resetFilters = () => {
+  search.value = ''
+  status.value = ''
+  page.value = 1
+  load()
+}
+
 const go = (row) => router.push(`/saas/tenants/${row.id}`)
 
 const toggle = async (row) => {
   const newStatus = row.status === 'active' ? 'suspended' : 'active'
   await saasApi.updateTenant(row.id, { status: newStatus })
-  ElMessage.success('Обновлено')
+  ElMessage.success("Klub holati yangilandi")
   await load()
 }
 
@@ -111,11 +202,17 @@ const openCreate = () => {
 }
 
 const createTenant = async () => {
+  if (!createName.value.trim()) {
+    ElMessage.warning('Klub nomini kiriting')
+    return
+  }
+
   creating.value = true
   try {
-    await saasApi.createTenant({ name: createName.value, status: createStatus.value })
-    ElMessage.success('Создано')
+    await saasApi.createTenant({ name: createName.value.trim(), status: createStatus.value })
+    ElMessage.success('Klub yaratildi')
     createOpen.value = false
+    page.value = 1
     await load()
   } finally {
     creating.value = false
