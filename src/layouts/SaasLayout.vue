@@ -37,6 +37,14 @@
             </div>
           </el-menu-item>
 
+          <el-menu-item index="/saas/leads">
+            <el-icon><Message /></el-icon>
+            <div class="menu-item-copy">
+              <span class="menu-item-title">So‘rovlar</span>
+              <span class="menu-item-subtitle">Landingdan kelgan leadlar</span>
+            </div>
+          </el-menu-item>
+
           <el-menu-item index="/saas/plans">
             <el-icon><Coin /></el-icon>
             <div class="menu-item-copy">
@@ -86,7 +94,7 @@
 </template>
 
 <script setup>
-import { Calendar, Coin, Key, OfficeBuilding, SwitchButton, TrendCharts } from '@element-plus/icons-vue'
+import { Calendar, Coin, Key, Message, OfficeBuilding, SwitchButton, TrendCharts } from '@element-plus/icons-vue'
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -103,12 +111,14 @@ onMounted(() => {
 const menuIndex = computed(() => {
   if (route.path.startsWith('/saas/licenses')) return '/saas/licenses'
   if (route.path.startsWith('/saas/reports')) return '/saas/reports'
+  if (route.path.startsWith('/saas/leads')) return '/saas/leads'
   if (route.path.startsWith('/saas/plans')) return '/saas/plans'
   return '/saas/tenants'
 })
 
 const pageTitle = computed(() => {
   if (route.path.startsWith('/saas/reports')) return 'SaaS hisobotlari'
+  if (route.path.startsWith('/saas/leads')) return 'Landing so‘rovlari'
   if (route.path.startsWith('/saas/plans')) return 'SaaS tariflari'
   if (route.path.startsWith('/saas/licenses')) return 'Litsenziyalar'
   if (route.path.startsWith('/saas/tenants/')) return 'Klub tafsilotlari'
@@ -118,6 +128,9 @@ const pageTitle = computed(() => {
 const pageDescription = computed(() => {
   if (route.path.startsWith('/saas/reports')) {
     return "MRR o‘sishi, tenant dinamikasi va kompyuterlar signali bo‘yicha SaaS biznesni bitta dashboardda kuzating."
+  }
+  if (route.path.startsWith('/saas/leads')) {
+    return "Landingdan kelgan o‘rnatish so‘rovlarini ko‘ring, tarif qiziqishini ajrating va bog‘lanish holatini yuriting."
   }
   if (route.path.startsWith('/saas/plans')) {
     return "Basic va Pro tariflarini boshqaring, har bir kompyuter uchun narxni belgilang va AI funksiyalarini nazorat qiling."

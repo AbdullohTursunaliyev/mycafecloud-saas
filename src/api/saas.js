@@ -33,6 +33,12 @@ export const saasApi = {
     reportOverview() {
         return http.get('/saas/reports/overview')
     },
+    landingLeads(params) {
+        return http.get('/saas/landing-leads', { params })
+    },
+    updateLandingLead(id, payload) {
+        return http.patch(`/saas/landing-leads/${id}`, payload)
+    },
 
     licenses(params) {
         return http.get('/saas/licenses', { params })

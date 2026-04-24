@@ -127,6 +127,36 @@ export function planTagType(code) {
   }
 }
 
+export function leadStatusLabel(status) {
+  switch (status) {
+    case 'new':
+      return 'Yangi'
+    case 'contacted':
+      return "Bog'lanildi"
+    case 'converted':
+      return 'Klubga aylandi'
+    case 'archived':
+      return 'Arxiv'
+    default:
+      return status || "Noma'lum"
+  }
+}
+
+export function leadStatusTagType(status) {
+  switch (status) {
+    case 'new':
+      return 'warning'
+    case 'contacted':
+      return 'primary'
+    case 'converted':
+      return 'success'
+    case 'archived':
+      return 'info'
+    default:
+      return 'info'
+  }
+}
+
 export function featureLabel(key) {
   switch (key) {
     case 'nexora_ai':

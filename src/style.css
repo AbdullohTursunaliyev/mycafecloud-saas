@@ -866,6 +866,13 @@ textarea {
   text-transform: uppercase;
 }
 
+.lead-message {
+  max-width: 360px;
+  color: var(--text-soft);
+  line-height: 1.55;
+  white-space: normal;
+}
+
 .status-stack {
   display: grid;
   gap: 8px;
