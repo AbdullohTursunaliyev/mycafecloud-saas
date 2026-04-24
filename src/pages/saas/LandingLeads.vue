@@ -108,40 +108,38 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="Holat" width="170">
+        <el-table-column label="Holat va amallar" min-width="340">
           <template #default="{ row }">
-            <el-tag :type="leadStatusTagType(row.status)" round effect="light">
-              {{ leadStatusLabel(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
+            <div class="lead-status-actions">
+              <el-tag :type="leadStatusTagType(row.status)" round effect="light" class="lead-status-tag">
+                {{ leadStatusLabel(row.status) }}
+              </el-tag>
 
-        <el-table-column label="Tezkor amallar" min-width="270" fixed="right">
-          <template #default="{ row }">
-            <div class="inline-actions">
-              <el-button
-                size="small"
-                :disabled="row.status === 'contacted'"
-                @click="setStatus(row, 'contacted')"
-              >
-                Bog‘landim
-              </el-button>
-              <el-button
-                size="small"
-                type="success"
-                :disabled="row.status === 'converted'"
-                @click="setStatus(row, 'converted')"
-              >
-                Klub bo‘ldi
-              </el-button>
-              <el-button
-                size="small"
-                type="info"
-                :disabled="row.status === 'archived'"
-                @click="setStatus(row, 'archived')"
-              >
-                Arxiv
-              </el-button>
+              <div class="lead-action-grid">
+                <el-button
+                  size="small"
+                  :disabled="row.status === 'contacted'"
+                  @click="setStatus(row, 'contacted')"
+                >
+                  Bog‘landim
+                </el-button>
+                <el-button
+                  size="small"
+                  type="success"
+                  :disabled="row.status === 'converted'"
+                  @click="setStatus(row, 'converted')"
+                >
+                  Klub bo‘ldi
+                </el-button>
+                <el-button
+                  size="small"
+                  type="info"
+                  :disabled="row.status === 'archived'"
+                  @click="setStatus(row, 'archived')"
+                >
+                  Arxiv
+                </el-button>
+              </div>
             </div>
           </template>
         </el-table-column>

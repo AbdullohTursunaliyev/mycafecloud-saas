@@ -873,6 +873,36 @@ textarea {
   white-space: normal;
 }
 
+.lead-status-actions {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.lead-status-tag.el-tag {
+  min-width: 96px;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.lead-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 284px;
+}
+
+.lead-action-grid .el-button {
+  width: 100%;
+  margin: 0;
+}
+
+.lead-action-grid .el-button:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
 .status-stack {
   display: grid;
   gap: 8px;
