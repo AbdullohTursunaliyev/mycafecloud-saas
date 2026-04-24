@@ -1,0 +1,242 @@
+<template>
+  <section class="page-stack">
+    <div class="page-hero">
+      <div>
+        <p class="eyebrow">Tariflar</p>
+        <h2 class="page-title">Basic va Pro monetizatsiyasini boshqaring</h2>
+        <p class="page-copy">
+          Har bir klub uchun tarif tenant darajasida ishlaydi. Narx har bir kompyuter uchun
+          hisoblanadi, AI funksiyalar esa shu yerda yoqiladi yoki o‘chiriladi.
+        </p>
+      </div>
+
+      <div class="hero-actions">
+        <el-button plain :loading="loading" @click="load">Yangilash</el-button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <p class="stat-label">Jami tarif</p>
+        <p class="stat-value">{{ plans.length }}</p>
+        <p class="stat-copy">Sistemadagi SaaS planlar</p>
+      </div>
+
+      <div class="stat-card">
+        <p class="stat-label">Faol tarif</p>
+        <p class="stat-value">{{ activePlans }}</p>
+        <p class="stat-copy">Sotuvda ishlayotgan planlar</p>
+      </div>
+
+      <div class="stat-card">
+        <p class="stat-label">Basic narxi</p>
+        <p class="stat-value">{{ formatCurrencyUzs(basicPlan?.price_per_pc_uzs) }}</p>
+        <p class="stat-copy">1 ta kompyuter uchun oylik</p>
+      </div>
+
+      <div class="stat-card">
+        <p class="stat-label">Pro narxi</p>
+        <p class="stat-value">{{ formatCurrencyUzs(proPlan?.price_per_pc_uzs) }}</p>
+        <p class="stat-copy">AI va premium funksiyalar bilan</p>
+      </div>
+    </div>
+
+    <div class="plans-grid">
+      <el-card
+        v-for="plan in plans"
+        :key="plan.id"
+        class="surface-card plan-card"
+        shadow="never"
+      >
+        <div class="card-heading">
+          <div>
+            <div class="meta-pills plan-pills">
+              <el-tag :type="planTagType(plan.code)" round effect="light">
+                {{ planCodeLabel(plan.code) }}
+              </el-tag>
+              <el-tag :type="statusTagType(draftFor(plan.id).status)" round effect="light">
+                {{ statusLabel(draftFor(plan.id).status) }}
+              </el-tag>
+            </div>
+            <h3 class="section-title">{{ plan.name }}</h3>
+            <p class="section-copy">
+              Har bir kompyuter uchun oylik tarif va ushbu plan ochadigan feature’lar.
+            </p>
+          </div>
+
+          <div class="status-metric plan-price-chip">
+            <p class="status-metric-label">1 PK / oy</p>
+            <p class="status-metric-value">{{ formatCurrencyUzs(draftFor(plan.id).price_per_pc_uzs) }}</p>
+          </div>
+        </div>
+
+        <el-form label-position="top" class="plan-form-grid">
+          <el-form-item label="Plan nomi">
+            <el-input
+              v-model="draftFor(plan.id).name"
+              :placeholder="`${planCodeLabel(plan.code)} tarif`"
+            />
+          </el-form-item>
+
+          <el-form-item label="Holat">
+            <el-select v-model="draftFor(plan.id).status" class="full-width">
+              <el-option label="Faol" value="active" />
+              <el-option label="To‘xtatilgan" value="suspended" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="1 ta kompyuter narxi (UZS)" class="plan-form-wide">
+            <el-input-number
+              v-model="draftFor(plan.id).price_per_pc_uzs"
+              :min="0"
+              :step="1000"
+              :controls="false"
+              class="full-width"
+            />
+          </el-form-item>
+        </el-form>
+
+        <div class="section-toolbar plan-feature-toolbar">
+          <div>
+            <h4 class="section-title plan-feature-title">Feature matrix</h4>
+            <p class="section-copy">Basic va Pro plan ichida qaysi AI servislar ochiqligini boshqaring.</p>
+          </div>
+
+          <div class="meta-pill">
+            {{ enabledFeatureCount(plan.id) }} / {{ featureKeys.length }} aktiv
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <label
+            v-for="feature in featureKeys"
+            :key="feature"
+            class="feature-toggle"
+          >
+            <div>
+              <p class="feature-title">{{ featureLabel(feature) }}</p>
+              <p class="feature-copy">{{ featureDescriptions[feature] }}</p>
+            </div>
+
+            <el-switch v-model="draftFor(plan.id).features[feature]" />
+          </label>
+        </div>
+
+        <div class="hero-actions">
+          <el-button
+            type="primary"
+            :loading="savingId === plan.id"
+            @click="savePlan(plan)"
+          >
+            Tarifni saqlash
+          </el-button>
+        </div>
+      </el-card>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { saasApi } from '../../api/saas'
+import {
+  extractRows,
+  featureLabel,
+  formatCurrencyUzs,
+  planCodeLabel,
+  planTagType,
+  statusLabel,
+  statusTagType,
+} from '../../utils/saas'
+
+const loading = ref(false)
+const savingId = ref(null)
+const plans = ref([])
+const drafts = ref({})
+
+const featureKeys = ['nexora_ai', 'ai_generation', 'ai_insights', 'ai_autopilot']
+const featureDescriptions = {
+  nexora_ai: 'Operator va owner uchun Nexora boshqaruvi.',
+  ai_generation: 'Visual, banner va AI draft generatsiyasi.',
+  ai_insights: 'Hisobotlarda AI xulosalar va premium signal.',
+  ai_autopilot: 'Proactive tavsiya va safe autopilot amallari.',
+}
+
+const activePlans = computed(() => plans.value.filter((plan) => plan.status === 'active').length)
+const basicPlan = computed(() => plans.value.find((plan) => plan.code === 'basic') ?? null)
+const proPlan = computed(() => plans.value.find((plan) => plan.code === 'pro') ?? null)
+
+const ensureDrafts = (rows) => {
+  const nextDrafts = {}
+
+  rows.forEach((plan) => {
+    nextDrafts[plan.id] = {
+      name: plan.name,
+      status: plan.status,
+      price_per_pc_uzs: Number(plan.price_per_pc_uzs ?? 0),
+      features: {
+        nexora_ai: !!plan.features?.nexora_ai,
+        ai_generation: !!plan.features?.ai_generation,
+        ai_insights: !!plan.features?.ai_insights,
+        ai_autopilot: !!plan.features?.ai_autopilot,
+      },
+    }
+  })
+
+  drafts.value = nextDrafts
+}
+
+const draftFor = (planId) => drafts.value[planId] ?? {
+  name: '',
+  status: 'active',
+  price_per_pc_uzs: 0,
+  features: {
+    nexora_ai: false,
+    ai_generation: false,
+    ai_insights: false,
+    ai_autopilot: false,
+  },
+}
+
+const enabledFeatureCount = (planId) => (
+  featureKeys.filter((key) => draftFor(planId).features[key]).length
+)
+
+const load = async () => {
+  loading.value = true
+  try {
+    const { data } = await saasApi.plans()
+    const rows = extractRows(data)
+    plans.value = rows
+    ensureDrafts(rows)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+const savePlan = async (plan) => {
+  const draft = draftFor(plan.id)
+  savingId.value = plan.id
+
+  try {
+    const payload = {
+      name: draft.name?.trim() || plan.name,
+      status: draft.status,
+      price_per_pc_uzs: Number(draft.price_per_pc_uzs ?? 0),
+      features: featureKeys.reduce((carry, key) => {
+        carry[key] = !!draft.features[key]
+        return carry
+      }, {}),
+    }
+
+    await saasApi.updatePlan(plan.id, payload)
+    ElMessage.success(`${planCodeLabel(plan.code)} tarif saqlandi`)
+    await load()
+  } finally {
+    savingId.value = null
+  }
+}
+</script>

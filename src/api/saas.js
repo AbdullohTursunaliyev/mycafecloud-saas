@@ -24,6 +24,16 @@ export const saasApi = {
         return http.patch(`/saas/tenants/${id}`, payload)
     },
 
+    plans(params) {
+        return http.get('/saas/plans', { params })
+    },
+    updatePlan(id, payload) {
+        return http.patch(`/saas/plans/${id}`, payload)
+    },
+    reportOverview() {
+        return http.get('/saas/reports/overview')
+    },
+
     licenses(params) {
         return http.get('/saas/licenses', { params })
     },

@@ -11,6 +11,7 @@
 
       <div class="hero-actions">
         <el-button plain :loading="loading" @click="load">Yangilash</el-button>
+        <el-button plain @click="router.push('/saas/plans')">Tariflar</el-button>
         <el-button type="primary" @click="openCreate">+ Yangi klub</el-button>
       </div>
     </div>
@@ -29,9 +30,15 @@
       </div>
 
       <div class="stat-card">
-        <p class="stat-label">To'xtatilgan</p>
-        <p class="stat-value">{{ suspendedCount }}</p>
-        <p class="stat-copy">Diqqat talab qiladigan tenantlar</p>
+        <p class="stat-label">Pro tarif</p>
+        <p class="stat-value">{{ proCount }}</p>
+        <p class="stat-copy">AI funksiyalari ochiq klublar</p>
+      </div>
+
+      <div class="stat-card">
+        <p class="stat-label">Joriy sahifa qiymati</p>
+        <p class="stat-value stat-value--compact">{{ formatCurrencyUzs(pageMonthlyEstimate, { compact: true }) }}</p>
+        <p class="stat-copy">Ko‘rinib turgan tenantlar bo‘yicha</p>
       </div>
     </div>
 
@@ -50,6 +57,15 @@
           <el-option label="To'xtatilgan" value="suspended" />
         </el-select>
 
+        <el-select v-model="planCode" clearable placeholder="Tarif" @change="applyFilters">
+          <el-option
+            v-for="plan in plans"
+            :key="plan.id"
+            :label="plan.name"
+            :value="plan.code"
+          />
+        </el-select>
+
         <div class="toolbar-actions">
           <el-button :loading="loading" @click="applyFilters">Filtrlash</el-button>
           <el-button text @click="resetFilters">Tozalash</el-button>
@@ -62,7 +78,33 @@
             <div class="entity-cell">
               <div class="entity-caption">Tenant #{{ row.id }}</div>
               <div class="entity-title">{{ row.name }}</div>
-              <div class="entity-subtitle">SaaS tenant va operatorlar markazi</div>
+              <div class="entity-subtitle">
+                {{ row.saas_plan?.name || 'Basic' }} • {{ row.pc_count ?? 0 }} ta PK
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Tarif" min-width="220">
+          <template #default="{ row }">
+            <div class="entity-cell">
+              <el-tag :type="planTagType(row.saas_plan?.code)" round effect="light">
+                {{ planCodeLabel(row.saas_plan?.code) }}
+              </el-tag>
+              <div class="entity-subtitle">
+                {{ formatCurrencyUzs(row.saas_plan?.price_per_pc_uzs) }} / 1 PK
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Park va oylik qiymat" min-width="220">
+          <template #default="{ row }">
+            <div class="entity-cell">
+              <div class="entity-title">{{ row.pc_count ?? 0 }} ta kompyuter</div>
+              <div class="entity-subtitle">
+                {{ formatCurrencyUzs(row.saas_plan?.estimated_monthly_price_uzs) }} / oy
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -120,6 +162,17 @@
             <el-option label="To'xtatilgan" value="suspended" />
           </el-select>
         </el-form-item>
+
+        <el-form-item label="Tarif">
+          <el-select v-model="createPlanId" class="full-width">
+            <el-option
+              v-for="plan in plans"
+              :key="plan.id"
+              :label="`${plan.name} • ${formatCurrencyUzs(plan.price_per_pc_uzs)} / PK`"
+              :value="plan.id"
+            />
+          </el-select>
+        </el-form-item>
       </el-form>
 
       <template #footer>
@@ -135,7 +188,15 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { saasApi } from '../../api/saas'
 import { ElMessage } from 'element-plus'
-import { extractPaginated, statusLabel, statusTagType } from '../../utils/saas'
+import {
+  extractPaginated,
+  extractRows,
+  formatCurrencyUzs,
+  planCodeLabel,
+  planTagType,
+  statusLabel,
+  statusTagType,
+} from '../../utils/saas'
 
 const router = useRouter()
 
@@ -143,17 +204,31 @@ const loading = ref(false)
 const rows = ref([])
 const total = ref(0)
 const page = ref(1)
+const plans = ref([])
 
 const search = ref('')
 const status = ref('')
+const planCode = ref('')
 
 const createOpen = ref(false)
 const creating = ref(false)
 const createName = ref('')
 const createStatus = ref('active')
+const createPlanId = ref(null)
 
 const activeCount = computed(() => rows.value.filter((row) => row.status === 'active').length)
-const suspendedCount = computed(() => rows.value.filter((row) => row.status === 'suspended').length)
+const proCount = computed(() => rows.value.filter((row) => row.saas_plan?.code === 'pro').length)
+const pageMonthlyEstimate = computed(() => (
+  rows.value.reduce((sum, row) => sum + Number(row.saas_plan?.estimated_monthly_price_uzs ?? 0), 0)
+))
+
+const loadPlans = async () => {
+  const { data } = await saasApi.plans()
+  plans.value = extractRows(data)
+  if (!createPlanId.value) {
+    createPlanId.value = plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null
+  }
+}
 
 const load = async () => {
   loading.value = true
@@ -162,6 +237,7 @@ const load = async () => {
       page: page.value,
       search: search.value || undefined,
       status: status.value || undefined,
+      plan_code: planCode.value || undefined,
     })
     const result = extractPaginated(data)
     rows.value = result.rows
@@ -172,7 +248,9 @@ const load = async () => {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await Promise.all([loadPlans(), load()])
+})
 
 const applyFilters = () => {
   page.value = 1
@@ -182,6 +260,7 @@ const applyFilters = () => {
 const resetFilters = () => {
   search.value = ''
   status.value = ''
+  planCode.value = ''
   page.value = 1
   load()
 }
@@ -198,6 +277,7 @@ const toggle = async (row) => {
 const openCreate = () => {
   createName.value = ''
   createStatus.value = 'active'
+  createPlanId.value = plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null
   createOpen.value = true
 }
 
@@ -209,7 +289,11 @@ const createTenant = async () => {
 
   creating.value = true
   try {
-    await saasApi.createTenant({ name: createName.value.trim(), status: createStatus.value })
+    await saasApi.createTenant({
+      name: createName.value.trim(),
+      status: createStatus.value,
+      saas_plan_id: createPlanId.value,
+    })
     ElMessage.success('Klub yaratildi')
     createOpen.value = false
     page.value = 1

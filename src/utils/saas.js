@@ -7,6 +7,8 @@ const dateFormatter = new Intl.DateTimeFormat('uz-UZ', {
   dateStyle: 'medium',
 })
 
+const currencyFormatter = new Intl.NumberFormat('uz-UZ')
+
 export function unwrapApiData(payload) {
   return payload?.data ?? payload ?? null
 }
@@ -55,6 +57,19 @@ export function formatDateTime(value, options = {}) {
   return (dateOnly ? dateFormatter : dateTimeFormatter).format(parsed)
 }
 
+export function formatCurrencyUzs(value, options = {}) {
+  const { empty = '0 UZS', compact = false } = options
+  const amount = Number(value ?? 0)
+  if (!Number.isFinite(amount)) return empty
+
+  if (compact && Math.abs(amount) >= 1000000) {
+    const millions = amount / 1000000
+    return `${millions.toFixed(millions >= 10 ? 0 : 1)} mln UZS`
+  }
+
+  return `${currencyFormatter.format(amount)} UZS`
+}
+
 export function calculateExtendedExpiry(expiresAt, extraDays) {
   const parsed = expiresAt ? new Date(expiresAt) : null
   const current = parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date()
@@ -87,6 +102,43 @@ export function statusLabel(status) {
       return 'Bekor qilingan'
     default:
       return status || "Noma'lum"
+  }
+}
+
+export function planCodeLabel(code) {
+  switch (code) {
+    case 'basic':
+      return 'Basic'
+    case 'pro':
+      return 'Pro'
+    default:
+      return code || "Noma'lum"
+  }
+}
+
+export function planTagType(code) {
+  switch (code) {
+    case 'pro':
+      return 'success'
+    case 'basic':
+      return 'info'
+    default:
+      return 'warning'
+  }
+}
+
+export function featureLabel(key) {
+  switch (key) {
+    case 'nexora_ai':
+      return 'Nexora AI'
+    case 'ai_generation':
+      return 'AI generatsiya'
+    case 'ai_insights':
+      return 'AI insight'
+    case 'ai_autopilot':
+      return 'AI autopilot'
+    default:
+      return key
   }
 }
 

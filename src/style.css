@@ -432,6 +432,10 @@ textarea {
   font-weight: 800;
 }
 
+.stat-value--compact {
+  font-size: clamp(22px, 2.2vw, 28px);
+}
+
 .stat-copy {
   margin: 0;
   color: var(--text-soft);
@@ -448,6 +452,299 @@ textarea {
 
 .surface-card .el-card__body {
   padding: 24px;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.report-grid-span {
+  grid-column: 1 / -1;
+}
+
+.report-kv-list {
+  display: grid;
+  gap: 12px;
+}
+
+.report-positive {
+  color: #7ef7d0;
+}
+
+.report-negative {
+  color: #ff8fa4;
+}
+
+.mix-stack,
+.trend-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.donut-chart-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.mix-row {
+  display: grid;
+  gap: 10px;
+}
+
+.mix-copy {
+  display: grid;
+  gap: 6px;
+}
+
+.mix-bar,
+.trend-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  border: 1px solid rgba(0, 231, 255, 0.08);
+}
+
+.mix-bar-fill,
+.trend-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(0, 174, 202, 0.82), rgba(0, 239, 255, 1));
+  box-shadow: 0 0 24px rgba(0, 231, 255, 0.18);
+}
+
+.trend-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 150px;
+  gap: 14px;
+  align-items: center;
+}
+
+.trend-chart-shell {
+  display: grid;
+  gap: 18px;
+}
+
+.trend-chart-headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.trend-chart-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.trend-chart-caption {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+}
+
+.trend-chart-sidecopy {
+  text-align: right;
+  display: grid;
+  gap: 6px;
+}
+
+.trend-chart-frame {
+  position: relative;
+  min-height: 260px;
+  padding: 18px 18px 12px;
+  border-radius: 28px;
+  border: 1px solid rgba(0, 231, 255, 0.1);
+  background:
+    radial-gradient(circle at top left, rgba(0, 231, 255, 0.08), transparent 26%),
+    linear-gradient(180deg, rgba(8, 24, 35, 0.9) 0%, rgba(4, 13, 20, 0.94) 100%);
+  overflow: hidden;
+}
+
+.trend-chart-frame .apexcharts-canvas,
+.donut-chart-shell .apexcharts-canvas {
+  margin: 0 auto;
+}
+
+.trend-grid-line {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 0.35;
+  stroke-dasharray: 1.6 2;
+}
+
+.trend-area-path {
+  fill: url(#trendAreaFill);
+}
+
+.trend-line-path {
+  fill: none;
+  stroke: #00efff;
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px rgba(0, 239, 255, 0.28));
+}
+
+.trend-dot {
+  fill: #effcff;
+  stroke: #00efff;
+  stroke-width: 0.55;
+}
+
+.trend-label-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.trend-label-card {
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(0, 231, 255, 0.08);
+  background: rgba(5, 17, 25, 0.76);
+}
+
+.trend-month,
+.trend-value {
+  margin: 0;
+  font-weight: 800;
+}
+
+.trend-meta {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.trend-values {
+  text-align: right;
+}
+
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.recent-card {
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: rgba(5, 17, 25, 0.82);
+  display: grid;
+  gap: 10px;
+}
+
+.recent-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.plan-card .el-card__body {
+  display: grid;
+  gap: 22px;
+}
+
+.plan-pills {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.plan-price-chip {
+  min-width: 190px;
+}
+
+.plan-price-chip .status-metric-value {
+  font-size: 20px;
+}
+
+.plan-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.plan-form-wide {
+  grid-column: 1 / -1;
+}
+
+.plan-feature-toolbar {
+  margin-bottom: 0;
+}
+
+.plan-feature-title {
+  font-size: 18px;
+}
+
+.feature-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.feature-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: rgba(5, 17, 25, 0.82);
+}
+
+.feature-title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.feature-copy {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  max-width: 420px;
+}
+
+.tenant-plan-form {
+  margin-top: 18px;
+}
+
+.feature-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.feature-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.feature-chip--enabled {
+  border-color: rgba(0, 231, 255, 0.18);
+  background: rgba(0, 231, 255, 0.08);
+  color: #defaff;
 }
 
 .toolbar-grid {
@@ -956,6 +1253,39 @@ textarea {
   .inline-actions {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .plan-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .donut-chart-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-row {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-values {
+    text-align: left;
+  }
+
+  .trend-chart-headline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trend-chart-sidecopy {
+    text-align: left;
+  }
+
+  .trend-chart-frame {
+    min-height: 220px;
   }
 
   .auth-metrics {

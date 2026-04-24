@@ -28,6 +28,22 @@
               <span class="menu-item-subtitle">Kalitlar va muddatlar</span>
             </div>
           </el-menu-item>
+
+          <el-menu-item index="/saas/reports">
+            <el-icon><TrendCharts /></el-icon>
+            <div class="menu-item-copy">
+              <span class="menu-item-title">Hisobotlar</span>
+              <span class="menu-item-subtitle">MRR, growth va PK signal</span>
+            </div>
+          </el-menu-item>
+
+          <el-menu-item index="/saas/plans">
+            <el-icon><Coin /></el-icon>
+            <div class="menu-item-copy">
+              <span class="menu-item-title">Tariflar</span>
+              <span class="menu-item-subtitle">Basic, Pro va PC narxi</span>
+            </div>
+          </el-menu-item>
         </el-menu>
       </div>
 
@@ -70,7 +86,7 @@
 </template>
 
 <script setup>
-import { Calendar, Key, OfficeBuilding, SwitchButton } from '@element-plus/icons-vue'
+import { Calendar, Coin, Key, OfficeBuilding, SwitchButton, TrendCharts } from '@element-plus/icons-vue'
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -84,17 +100,28 @@ onMounted(() => {
   }
 })
 
-const menuIndex = computed(() => (
-  route.path.startsWith('/saas/licenses') ? '/saas/licenses' : '/saas/tenants'
-))
+const menuIndex = computed(() => {
+  if (route.path.startsWith('/saas/licenses')) return '/saas/licenses'
+  if (route.path.startsWith('/saas/reports')) return '/saas/reports'
+  if (route.path.startsWith('/saas/plans')) return '/saas/plans'
+  return '/saas/tenants'
+})
 
 const pageTitle = computed(() => {
+  if (route.path.startsWith('/saas/reports')) return 'SaaS hisobotlari'
+  if (route.path.startsWith('/saas/plans')) return 'SaaS tariflari'
   if (route.path.startsWith('/saas/licenses')) return 'Litsenziyalar'
   if (route.path.startsWith('/saas/tenants/')) return 'Klub tafsilotlari'
   return 'Klublar'
 })
 
 const pageDescription = computed(() => {
+  if (route.path.startsWith('/saas/reports')) {
+    return "MRR o‘sishi, tenant dinamikasi va kompyuterlar signali bo‘yicha SaaS biznesni bitta dashboardda kuzating."
+  }
+  if (route.path.startsWith('/saas/plans')) {
+    return "Basic va Pro tariflarini boshqaring, har bir kompyuter uchun narxni belgilang va AI funksiyalarini nazorat qiling."
+  }
   if (route.path.startsWith('/saas/licenses')) {
     return "Litsenziyalarni klubga biriktiring, muddatini kuzating va holatini nazorat qiling."
   }

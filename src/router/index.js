@@ -1,19 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import SaasLayout from '../layouts/SaasLayout.vue'
-import Login from '../pages/saas/Login.vue'
-import Tenants from '../pages/saas/Tenants.vue'
-import TenantDetail from '../pages/saas/TenantDetail.vue'
-import Licenses from '../pages/saas/Licenses.vue'
 
 const routes = [
-    { path: '/saas/login', component: Login },
+    { path: '/saas/login', component: () => import('../pages/saas/Login.vue') },
     {
         path: '/saas',
         component: SaasLayout,
         children: [
-            { path: 'tenants', component: Tenants },
-            { path: 'tenants/:id', component: TenantDetail },
-            { path: 'licenses', component: Licenses },
+            { path: 'tenants', component: () => import('../pages/saas/Tenants.vue') },
+            { path: 'tenants/:id', component: () => import('../pages/saas/TenantDetail.vue') },
+            { path: 'licenses', component: () => import('../pages/saas/Licenses.vue') },
+            { path: 'plans', component: () => import('../pages/saas/Plans.vue') },
+            { path: 'reports', component: () => import('../pages/saas/Reports.vue') },
             { path: '', redirect: '/saas/tenants' },
         ],
     },

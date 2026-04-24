@@ -12,6 +12,8 @@
 
         <div class="meta-pills">
           <span class="meta-pill">Holat: {{ statusLabel(tenant.status) }}</span>
+          <span class="meta-pill">Tarif: {{ tenant.saas_plan?.name || 'Basic' }}</span>
+          <span class="meta-pill">PK soni: {{ tenant.pc_count ?? 0 }}</span>
           <span class="meta-pill">Jami litsenziya: {{ tenant.license_keys_count ?? licenseTotal }}</span>
           <span class="meta-pill">Faol litsenziya: {{ activeLicenseCount }}</span>
         </div>
@@ -195,6 +197,73 @@
               <span class="kv-label">Litsenziyalar</span>
               <span class="kv-value">{{ licenseTotal }}</span>
             </div>
+            <div class="kv-row">
+              <span class="kv-label">Kompyuterlar</span>
+              <span class="kv-value">{{ tenant?.pc_count ?? 0 }}</span>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card class="surface-card" shadow="never">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">SaaS tarifi</p>
+              <h3 class="section-title">Monetizatsiya va feature</h3>
+            </div>
+          </div>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-label">Joriy tarif</span>
+              <span class="kv-value">
+                <el-tag :type="planTagType(tenant?.saas_plan?.code)" round effect="light">
+                  {{ planCodeLabel(tenant?.saas_plan?.code) }}
+                </el-tag>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">1 ta PK narxi</span>
+              <span class="kv-value">{{ formatCurrencyUzs(tenant?.saas_plan?.price_per_pc_uzs) }}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Taxminiy oylik</span>
+              <span class="kv-value">{{ formatCurrencyUzs(tenant?.saas_plan?.estimated_monthly_price_uzs) }}</span>
+            </div>
+          </div>
+
+          <el-form label-position="top" class="tenant-plan-form">
+            <el-form-item label="Tarifni almashtirish">
+              <el-select v-model="tenantPlanId" class="full-width">
+                <el-option
+                  v-for="plan in plans"
+                  :key="plan.id"
+                  :label="`${plan.name} • ${formatCurrencyUzs(plan.price_per_pc_uzs)} / PK`"
+                  :value="plan.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-form>
+
+          <div class="inline-actions">
+            <el-button
+              type="primary"
+              :loading="planSaving"
+              :disabled="!tenantPlanDirty"
+              @click="saveTenantPlan"
+            >
+              Tarifni saqlash
+            </el-button>
+          </div>
+
+          <div class="feature-chip-grid">
+            <span
+              v-for="(enabled, key) in tenant?.saas_plan?.features || {}"
+              :key="key"
+              class="feature-chip"
+              :class="{ 'feature-chip--enabled': enabled }"
+            >
+              {{ featureLabel(key) }}
+            </span>
           </div>
         </el-card>
 
@@ -329,7 +398,11 @@ import {
   calculateExtendedExpiry,
   extractPaginated,
   extractRows,
+  featureLabel,
+  formatCurrencyUzs,
   formatDateTime,
+  planCodeLabel,
+  planTagType,
   statusLabel,
   statusTagType,
 } from '../../utils/saas'
@@ -340,6 +413,9 @@ const tab = ref('staff')
 
 const tenant = ref(null)
 const tenantLoading = ref(false)
+const plans = ref([])
+const tenantPlanId = ref(null)
+const planSaving = ref(false)
 
 // License modal
 const licenseOpen = ref(false)
@@ -387,15 +463,24 @@ const extendLicensePreview = computed(() => (
     ? formatDateTime(calculateExtendedExpiry(extendLicenseTarget.value.expires_at, extendLicenseDays.value))
     : 'Belgilanmagan'
 ))
+const tenantPlanDirty = computed(() => (
+  Number(tenantPlanId.value || 0) !== Number(tenant.value?.saas_plan?.id || 0)
+))
 
 const loadTenant = async () => {
   tenantLoading.value = true
   try {
     const { data } = await saasApi.tenant(tenantId.value)
     tenant.value = data.data
+    tenantPlanId.value = data.data?.saas_plan?.id ?? null
   } finally {
     tenantLoading.value = false
   }
+}
+
+const loadPlans = async () => {
+  const { data } = await saasApi.plans()
+  plans.value = extractRows(data)
 }
 
 const loadOperators = async () => {
@@ -430,7 +515,7 @@ watch(
     tab.value = 'staff'
     licensePage.value = 1
     await loadTenant()
-    await Promise.all([loadOperators(), loadLicenses()])
+    await Promise.all([loadOperators(), loadLicenses(), loadPlans()])
   },
   { immediate: true },
 )
@@ -440,6 +525,19 @@ const toggleTenant = async () => {
   await saasApi.updateTenant(tenant.value.id, { status: newStatus })
   ElMessage.success("Klub holati yangilandi")
   await loadTenant()
+}
+
+const saveTenantPlan = async () => {
+  if (!tenant.value || !tenantPlanDirty.value) return
+
+  planSaving.value = true
+  try {
+    await saasApi.updateTenant(tenant.value.id, { saas_plan_id: tenantPlanId.value })
+    ElMessage.success('Klub tarifi yangilandi')
+    await loadTenant()
+  } finally {
+    planSaving.value = false
+  }
 }
 
 const openCreateLicense = () => {
