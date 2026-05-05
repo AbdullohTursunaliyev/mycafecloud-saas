@@ -41,6 +41,120 @@
       </div>
     </div>
 
+    <el-card class="surface-card ai-usage-card" shadow="never">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">Nexora AI monitoring</p>
+          <h3 class="section-title">AI ishlatilishi va taxminiy cost</h3>
+          <p class="section-copy">
+            OpenAI chaqiruvlari feature, tenant va model kesimida ko‘rinadi. Cost rate’lar backend `.env`
+            orqali boshqariladi.
+          </p>
+        </div>
+
+        <div class="inline-actions">
+          <el-date-picker
+            v-model="usageRange"
+            type="daterange"
+            range-separator="—"
+            start-placeholder="Boshlanish"
+            end-placeholder="Tugash"
+            value-format="YYYY-MM-DD"
+            @change="loadUsage"
+          />
+          <el-button plain :loading="usageLoading" @click="loadUsage">AI usage yangilash</el-button>
+        </div>
+      </div>
+
+      <div class="usage-metrics-grid">
+        <div class="usage-metric">
+          <span>Request</span>
+          <strong>{{ usageMetrics.request_count }}</strong>
+        </div>
+        <div class="usage-metric">
+          <span>Estimated cost</span>
+          <strong>${{ formatUsd(usageMetrics.estimated_cost_usd) }}</strong>
+        </div>
+        <div class="usage-metric">
+          <span>Token</span>
+          <strong>{{ compactNumber(usageMetrics.total_tokens) }}</strong>
+        </div>
+        <div class="usage-metric">
+          <span>Tenant</span>
+          <strong>{{ usageMetrics.tenant_count }}</strong>
+        </div>
+      </div>
+
+      <div class="usage-grid">
+        <div class="usage-chart-shell">
+          <VueApexCharts
+            v-if="usageTrend.length"
+            type="area"
+            height="260"
+            :options="usageTrendChartOptions"
+            :series="usageTrendChartSeries"
+          />
+        </div>
+
+        <div class="usage-list">
+          <div class="usage-list-head">
+            <span>Feature kesimi</span>
+            <small>{{ usage?.range?.from }} — {{ usage?.range?.to }}</small>
+          </div>
+          <div
+            v-for="item in usageByFeature"
+            :key="item.feature"
+            class="usage-row"
+          >
+            <div>
+              <strong>{{ featureLabel(item.feature) }}</strong>
+              <p>{{ item.request_count }} request • {{ compactNumber(item.input_tokens + item.output_tokens) }} token</p>
+            </div>
+            <span>${{ formatUsd(item.estimated_cost_usd) }}</span>
+          </div>
+          <div v-if="!usageByFeature.length" class="entity-subtitle">Hali AI usage yozilmagan.</div>
+        </div>
+      </div>
+
+      <div class="usage-table-grid">
+        <div>
+          <div class="usage-list-head">
+            <span>Tenantlar</span>
+            <small>Kim ko‘p ishlatyapti</small>
+          </div>
+          <div
+            v-for="tenant in usageByTenant"
+            :key="tenant.tenant_id"
+            class="usage-row"
+          >
+            <div>
+              <strong>{{ tenant.tenant_name }}</strong>
+              <p>{{ tenant.request_count }} request • {{ formatDateTime(tenant.last_used_at) }}</p>
+            </div>
+            <span>${{ formatUsd(tenant.estimated_cost_usd) }}</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="usage-list-head">
+            <span>Model kesimi</span>
+            <small>Cost drayverlar</small>
+          </div>
+          <div
+            v-for="model in usageByModel"
+            :key="model.model"
+            class="usage-row"
+          >
+            <div>
+              <strong>{{ model.model }}</strong>
+              <p>{{ model.request_count }} request • {{ compactNumber(model.input_tokens + model.output_tokens) }} token</p>
+            </div>
+            <span>${{ formatUsd(model.estimated_cost_usd) }}</span>
+          </div>
+        </div>
+      </div>
+    </el-card>
+
     <div class="report-grid">
       <el-card class="surface-card" shadow="never">
         <div class="card-heading">
@@ -210,7 +324,10 @@ import {
 import { saasApi } from '../../api/saas'
 
 const loading = ref(false)
+const usageLoading = ref(false)
 const overview = ref(null)
+const usage = ref(null)
+const usageRange = ref([])
 
 const emptyMetrics = {
   current_mrr_uzs: 0,
@@ -234,6 +351,16 @@ const metrics = computed(() => overview.value?.metrics ?? emptyMetrics)
 const planMix = computed(() => overview.value?.plan_mix ?? [])
 const trend = computed(() => overview.value?.trend ?? [])
 const recentTenants = computed(() => overview.value?.recent_tenants ?? [])
+const usageMetrics = computed(() => usage.value?.metrics ?? {
+  request_count: 0,
+  estimated_cost_usd: 0,
+  total_tokens: 0,
+  tenant_count: 0,
+})
+const usageTrend = computed(() => usage.value?.trend ?? [])
+const usageByFeature = computed(() => usage.value?.by_feature ?? [])
+const usageByTenant = computed(() => (usage.value?.by_tenant ?? []).slice(0, 6))
+const usageByModel = computed(() => (usage.value?.by_model ?? []).slice(0, 6))
 const hasPlanMix = computed(() => planMix.value.some((item) => Number(item.mrr_uzs ?? 0) > 0))
 const firstTrend = computed(() => trend.value[0] ?? { mrr_uzs: 0 })
 const latestTrend = computed(() => trend.value[trend.value.length - 1] ?? { mrr_uzs: 0 })
@@ -252,6 +379,17 @@ const signedCurrency = (value) => {
   const prefix = amount > 0 ? '+' : ''
   return `${prefix}${formatCurrencyUzs(amount, { compact: true })}`
 }
+
+const formatUsd = (value) => Number(value ?? 0).toFixed(4)
+const compactNumber = (value) => new Intl.NumberFormat('uz-UZ', {
+  notation: Number(value ?? 0) >= 10000 ? 'compact' : 'standard',
+  maximumFractionDigits: 1,
+}).format(Number(value ?? 0))
+
+const featureLabel = (value) => ({
+  nexora_assistant: 'Nexora Assistant',
+  club_visual: 'Club Visual',
+}[value] || String(value || '-'))
 
 const trendChartSeries = computed(() => [
   {
@@ -327,6 +465,61 @@ const trendChartOptions = computed(() => ({
   legend: { show: false },
 }))
 
+const usageTrendChartSeries = computed(() => [
+  {
+    name: 'AI request',
+    data: usageTrend.value.map((point) => Number(point.request_count ?? 0)),
+  },
+])
+
+const usageTrendChartOptions = computed(() => ({
+  chart: {
+    toolbar: { show: false },
+    background: 'transparent',
+    foreColor: '#b7dce6',
+    zoom: { enabled: false },
+  },
+  stroke: {
+    curve: 'smooth',
+    width: 3,
+    colors: ['#37f2b8'],
+  },
+  fill: {
+    type: 'gradient',
+    gradient: {
+      opacityFrom: 0.34,
+      opacityTo: 0.04,
+      stops: [0, 100],
+    },
+  },
+  grid: {
+    borderColor: 'rgba(255,255,255,0.08)',
+    strokeDashArray: 4,
+  },
+  xaxis: {
+    categories: usageTrend.value.map((point) => point.label),
+    labels: { style: { colors: '#8db4bf', fontSize: '12px' } },
+    axisBorder: { show: false },
+    axisTicks: { show: false },
+  },
+  yaxis: {
+    labels: { style: { colors: '#8db4bf', fontSize: '12px' } },
+  },
+  dataLabels: { enabled: false },
+  tooltip: {
+    theme: 'dark',
+    y: {
+      formatter: (value) => `${value} request`,
+    },
+  },
+  markers: {
+    size: 4,
+    strokeColors: '#37f2b8',
+    colors: ['#effcff'],
+  },
+  legend: { show: false },
+}))
+
 const planMixChartSeries = computed(() => (
   hasPlanMix.value
     ? planMix.value.map((item) => Number(item.mrr_uzs ?? 0))
@@ -392,10 +585,29 @@ const planMixChartOptions = computed(() => ({
 const load = async () => {
   loading.value = true
   try {
-    const { data } = await saasApi.reportOverview()
-    overview.value = unwrapApiData(data)
+    await Promise.all([loadOverview(), loadUsage()])
   } finally {
     loading.value = false
+  }
+}
+
+const loadOverview = async () => {
+  const { data } = await saasApi.reportOverview()
+  overview.value = unwrapApiData(data)
+}
+
+const loadUsage = async () => {
+  usageLoading.value = true
+  try {
+    const params = {}
+    if (Array.isArray(usageRange.value) && usageRange.value.length === 2) {
+      params.from = usageRange.value[0]
+      params.to = usageRange.value[1]
+    }
+    const { data } = await saasApi.nexoraUsage(params)
+    usage.value = unwrapApiData(data)
+  } finally {
+    usageLoading.value = false
   }
 }
 

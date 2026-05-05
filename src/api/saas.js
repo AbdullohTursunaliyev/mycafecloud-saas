@@ -33,6 +33,9 @@ export const saasApi = {
     reportOverview() {
         return http.get('/saas/reports/overview')
     },
+    nexoraUsage(params) {
+        return http.get('/saas/reports/nexora-usage', { params })
+    },
     landingLeads(params) {
         return http.get('/saas/landing-leads', { params })
     },

@@ -681,6 +681,21 @@ textarea {
   grid-column: 1 / -1;
 }
 
+.plan-quota-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(126, 247, 208, 0.16);
+  background:
+    radial-gradient(circle at 88% 20%, rgba(126, 247, 208, 0.12), transparent 34%),
+    rgba(5, 17, 25, 0.82);
+}
+
+.plan-quota-grid {
+  margin-bottom: -18px;
+}
+
 .plan-feature-toolbar {
   margin-bottom: 0;
 }
@@ -1237,6 +1252,111 @@ textarea {
   background: var(--accent) !important;
 }
 
+.ai-usage-card .el-card__body {
+  display: grid;
+  gap: 22px;
+}
+
+.section-copy {
+  max-width: 760px;
+  margin: 8px 0 0;
+  color: var(--text-soft);
+}
+
+.usage-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.usage-metric {
+  min-height: 118px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(55, 242, 184, 0.14), transparent 34%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.usage-metric span,
+.usage-list-head span {
+  display: block;
+  color: rgba(156, 233, 244, 0.64);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.usage-metric strong {
+  display: block;
+  margin-top: 18px;
+  color: var(--text-main);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1;
+}
+
+.usage-grid,
+.usage-table-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+  gap: 18px;
+}
+
+.usage-chart-shell,
+.usage-list,
+.usage-table-grid > div {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 18px;
+}
+
+.usage-list-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.usage-list-head small {
+  color: var(--text-soft);
+}
+
+.usage-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.usage-row:first-of-type {
+  border-top: none;
+}
+
+.usage-row strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 16px;
+}
+
+.usage-row p {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+}
+
+.usage-row > span {
+  color: #9affd5;
+  font-family: var(--font-display);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 @keyframes card-in {
   from {
     opacity: 0;
@@ -1297,6 +1417,12 @@ textarea {
   }
 
   .report-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .usage-metrics-grid,
+  .usage-grid,
+  .usage-table-grid {
     grid-template-columns: 1fr;
   }
 

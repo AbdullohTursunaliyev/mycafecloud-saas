@@ -96,6 +96,38 @@
           </el-form-item>
         </el-form>
 
+        <div class="plan-quota-panel">
+          <div>
+            <h4 class="section-title plan-feature-title">AI limitlar</h4>
+            <p class="section-copy">
+              Oylik request va taxminiy OpenAI xarajat limiti. 0 bo‘lsa limit qo‘yilmaydi.
+            </p>
+          </div>
+
+          <el-form label-position="top" class="plan-form-grid plan-quota-grid">
+            <el-form-item label="AI request / oy">
+              <el-input-number
+                v-model="draftFor(plan.id).features.ai_monthly_request_limit"
+                :min="0"
+                :step="100"
+                :controls="false"
+                class="full-width"
+              />
+            </el-form-item>
+
+            <el-form-item label="AI cost / oy (USD)">
+              <el-input-number
+                v-model="draftFor(plan.id).features.ai_monthly_cost_limit_usd"
+                :min="0"
+                :step="1"
+                :precision="2"
+                :controls="false"
+                class="full-width"
+              />
+            </el-form-item>
+          </el-form>
+        </div>
+
         <div class="section-toolbar plan-feature-toolbar">
           <div>
             <h4 class="section-title plan-feature-title">Feature matrix</h4>
@@ -180,6 +212,8 @@ const ensureDrafts = (rows) => {
         ai_generation: !!plan.features?.ai_generation,
         ai_insights: !!plan.features?.ai_insights,
         ai_autopilot: !!plan.features?.ai_autopilot,
+        ai_monthly_request_limit: Number(plan.features?.ai_monthly_request_limit ?? 0),
+        ai_monthly_cost_limit_usd: Number(plan.features?.ai_monthly_cost_limit_usd ?? 0),
       },
     }
   })
@@ -196,6 +230,8 @@ const draftFor = (planId) => drafts.value[planId] ?? {
     ai_generation: false,
     ai_insights: false,
     ai_autopilot: false,
+    ai_monthly_request_limit: 0,
+    ai_monthly_cost_limit_usd: 0,
   },
 }
 
@@ -229,7 +265,10 @@ const savePlan = async (plan) => {
       features: featureKeys.reduce((carry, key) => {
         carry[key] = !!draft.features[key]
         return carry
-      }, {}),
+      }, {
+        ai_monthly_request_limit: Number(draft.features.ai_monthly_request_limit ?? 0),
+        ai_monthly_cost_limit_usd: Number(draft.features.ai_monthly_cost_limit_usd ?? 0),
+      }),
     }
 
     await saasApi.updatePlan(plan.id, payload)

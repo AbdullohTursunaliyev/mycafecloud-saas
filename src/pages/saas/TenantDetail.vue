@@ -257,12 +257,12 @@
 
           <div class="feature-chip-grid">
             <span
-              v-for="(enabled, key) in tenant?.saas_plan?.features || {}"
-              :key="key"
+              v-for="feature in tenantFeatureEntries"
+              :key="feature.key"
               class="feature-chip"
-              :class="{ 'feature-chip--enabled': enabled }"
+              :class="{ 'feature-chip--enabled': feature.enabled }"
             >
-              {{ featureLabel(key) }}
+              {{ featureLabel(feature.key) }}
             </span>
           </div>
         </el-card>
@@ -466,6 +466,9 @@ const extendLicensePreview = computed(() => (
 const tenantPlanDirty = computed(() => (
   Number(tenantPlanId.value || 0) !== Number(tenant.value?.saas_plan?.id || 0)
 ))
+const tenantFeatureEntries = computed(() => Object.entries(tenant.value?.saas_plan?.features || {})
+  .filter(([, enabled]) => typeof enabled === 'boolean')
+  .map(([key, enabled]) => ({ key, enabled })))
 
 const loadTenant = async () => {
   tenantLoading.value = true
