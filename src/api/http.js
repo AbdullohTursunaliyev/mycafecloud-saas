@@ -1,6 +1,10 @@
 import axios from 'axios'
 
-const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
+const rawApiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+const trimmedApiBase = String(rawApiBase).trim().replace(/\/+$/, '')
+const apiBase = /\/api$/i.test(trimmedApiBase)
+    ? trimmedApiBase
+    : `${trimmedApiBase}/api`
 
 export const http = axios.create({
     baseURL: apiBase,
