@@ -11,6 +11,7 @@
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "@sentry/vue": "^10.52.0",
+    "@vercel/speed-insights": "^2.0.0",
     "apexcharts": "^5.10.6",
     "axios": "^1.13.4",
     "element-plus": "^2.13.2",

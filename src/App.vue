@@ -8,10 +8,12 @@
   </Transition>
 
   <router-view />
+  <SpeedInsights />
 </template>
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { SpeedInsights } from '@vercel/speed-insights/vue'
 
 const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
 
