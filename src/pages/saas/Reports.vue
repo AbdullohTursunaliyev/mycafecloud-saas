@@ -15,7 +15,19 @@
       </div>
     </div>
 
-    <div class="stats-grid">
+    <PageError
+      v-if="errorMessage"
+      :description="errorMessage"
+      @retry="load"
+    />
+
+    <div v-if="initialLoading" class="stats-skeleton-grid">
+      <div v-for="placeholder in 4" :key="placeholder" class="stat-skeleton-card">
+        <el-skeleton :rows="2" animated />
+      </div>
+    </div>
+
+    <div v-else class="stats-grid">
       <div class="stat-card">
         <p class="stat-label">Joriy MRR</p>
         <p class="stat-value stat-value--compact">{{ formatCurrencyUzs(metrics.current_mrr_uzs) }}</p>
@@ -312,6 +324,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
+import PageError from '../../components/PageError.vue'
 import {
   formatCurrencyUzs,
   formatDateTime,
@@ -325,6 +338,8 @@ import { saasApi } from '../../api/saas'
 
 const loading = ref(false)
 const usageLoading = ref(false)
+const initialLoading = ref(true)
+const errorMessage = ref('')
 const overview = ref(null)
 const usage = ref(null)
 const usageRange = ref([])
@@ -584,16 +599,27 @@ const planMixChartOptions = computed(() => ({
 
 const load = async () => {
   loading.value = true
+  errorMessage.value = ''
   try {
     await Promise.all([loadOverview(), loadUsage()])
+  } catch (error) {
+    console.error('[Reports] yuklashda xato', error)
+    errorMessage.value = error?.response?.data?.message
+      || error?.message
+      || "Hisobotlarni olishda xato yuz berdi"
   } finally {
     loading.value = false
+    initialLoading.value = false
   }
 }
 
 const loadOverview = async () => {
-  const { data } = await saasApi.reportOverview()
-  overview.value = unwrapApiData(data)
+  try {
+    const { data } = await saasApi.reportOverview()
+    overview.value = unwrapApiData(data)
+  } catch (error) {
+    console.error('[Reports] overview yuklanmadi', error)
+  }
 }
 
 const loadUsage = async () => {
@@ -606,6 +632,8 @@ const loadUsage = async () => {
     }
     const { data } = await saasApi.nexoraUsage(params)
     usage.value = unwrapApiData(data)
+  } catch (error) {
+    console.error('[Reports] usage yuklanmadi', error)
   } finally {
     usageLoading.value = false
   }

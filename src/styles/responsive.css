@@ -1,0 +1,93 @@
+/* Mobile va tablet uchun moslashtirilgan layout sozlamalari. */
+
+@media (max-width: 1180px) {
+  .saas-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .split-grid,
+  .auth-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 840px) {
+  .saas-shell {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .saas-topbar,
+  .page-hero,
+  .surface-card .el-card__body,
+  .auth-panel,
+  .auth-form-card .el-card__body {
+    padding: 20px;
+  }
+
+  .auth-form-card--solo .el-card__body {
+    padding: 20px;
+  }
+
+  .saas-topbar,
+  .page-hero,
+  .section-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .topbar-meta,
+  .hero-actions,
+  .toolbar-actions,
+  .inline-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .plan-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .usage-metrics-grid,
+  .usage-grid,
+  .usage-table-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .donut-chart-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-row {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-values {
+    text-align: left;
+  }
+
+  .trend-chart-headline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trend-chart-sidecopy {
+    text-align: left;
+  }
+
+  .trend-chart-frame {
+    min-height: 220px;
+  }
+
+  .auth-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination-row {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,195 @@
+/* Status banners and reusable error/loading/empty primitives.
+   Wave 3'da App.vue, TenantDetail.vue va Audit page'lar shu yerga tayanadi. */
+
+.offline-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 6000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: linear-gradient(180deg, #4d0010 0%, #2a0009 100%);
+    color: #ffd9d9;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid rgba(255, 80, 80, 0.45);
+    box-shadow: 0 6px 24px rgba(255, 0, 30, 0.18);
+}
+
+.offline-banner__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff6b6b;
+    box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.18);
+    animation: offline-pulse 1.4s ease-in-out infinite;
+}
+
+.offline-banner__hint {
+    color: #ff9e9e;
+    font-weight: 500;
+    margin-left: 4px;
+}
+
+@keyframes offline-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.7; }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+/* Inline page-level error banner (use when a page-level fetch fails). */
+.page-error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(74, 0, 12, 0.7) 0%, rgba(43, 0, 8, 0.8) 100%);
+    border: 1px solid rgba(255, 90, 90, 0.35);
+    color: #ffd9d9;
+}
+
+.page-error-banner__copy {
+    display: grid;
+    gap: 4px;
+}
+
+.page-error-banner__title {
+    margin: 0;
+    font-weight: 700;
+    color: #ffe5e5;
+}
+
+.page-error-banner__copy p {
+    margin: 0;
+    font-size: 13px;
+    color: #ffbcbc;
+}
+
+/* Suspended-tenant banner (used on TenantDetail). */
+.tenant-suspended-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 16px 22px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(255, 90, 90, 0.18) 0%, rgba(120, 10, 25, 0.32) 100%);
+    border: 1px solid rgba(255, 110, 110, 0.45);
+    color: #ffe2e2;
+    box-shadow: 0 12px 32px rgba(180, 30, 60, 0.18);
+}
+
+.tenant-suspended-banner__title {
+    margin: 0;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #fff;
+}
+
+.tenant-suspended-banner__copy {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #ffd0d0;
+}
+
+.tenant-suspended-banner__icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background: rgba(255, 80, 80, 0.18);
+    color: #ff8c8c;
+    display: grid;
+    place-items: center;
+}
+
+/* Audit log compact card (right rail on TenantDetail + dedicated page). */
+.audit-feed {
+    display: grid;
+    gap: 10px;
+}
+
+.audit-feed-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(0, 231, 255, 0.06);
+}
+
+.audit-feed-row__action {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(0, 231, 255, 0.1);
+    color: #8be8ff;
+    white-space: nowrap;
+}
+
+.audit-feed-row__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.audit-feed-row__title {
+    margin: 0;
+    color: var(--text-strong);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.audit-feed-row__meta {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 12px;
+}
+
+.audit-feed-row__time {
+    color: var(--text-soft);
+    font-size: 11px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Skeleton helpers for stats and table rows. */
+.stats-skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+}
+
+.stat-skeleton-card {
+    padding: 20px;
+    border-radius: 24px;
+    background:
+        linear-gradient(180deg, rgba(8, 22, 33, 0.6) 0%, rgba(4, 13, 20, 0.66) 100%);
+    border: 1px solid rgba(0, 231, 255, 0.06);
+    display: grid;
+    gap: 10px;
+}

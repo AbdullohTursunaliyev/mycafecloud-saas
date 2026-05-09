@@ -1,0 +1,91 @@
+/* Element Plus default'larini Nexora theme'iga moslashtirish.
+   !important ko'p — chunki EP komponentining ichidagi inline style'larni override qilish kerak. */
+
+.el-button {
+  border-radius: 16px;
+}
+
+.el-button--default,
+.el-button.is-plain {
+  border-color: rgba(0, 231, 255, 0.14);
+  background: rgba(5, 17, 25, 0.82);
+  color: #d9faff;
+}
+
+.el-button--default:hover,
+.el-button.is-plain:hover {
+  border-color: rgba(0, 231, 255, 0.34);
+  background: rgba(0, 231, 255, 0.08);
+  color: #fff;
+}
+
+.el-button--primary {
+  border-color: rgba(0, 231, 255, 0.74);
+  background: linear-gradient(135deg, #00aeca 0%, #00efff 100%);
+  color: #011219;
+  box-shadow: 0 0 26px rgba(0, 231, 255, 0.22);
+}
+
+.el-button--primary:hover {
+  filter: brightness(1.08);
+  color: #011219;
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner,
+.el-input-number .el-input__wrapper {
+  background: rgba(5, 17, 25, 0.84) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 231, 255, 0.12) !important;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: inset 0 0 0 1px rgba(0, 231, 255, 0.22) !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 231, 255, 0.42),
+    0 0 16px rgba(0, 231, 255, 0.1) !important;
+}
+
+.el-dialog {
+  border-radius: 28px !important;
+  border: 1px solid rgba(0, 231, 255, 0.12) !important;
+  background:
+    linear-gradient(180deg, rgba(7, 21, 31, 0.96) 0%, rgba(3, 12, 18, 0.98) 100%) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.el-dialog__title,
+.el-form-item__label,
+.el-tabs__item,
+.el-pagination,
+.el-empty__description p {
+  color: var(--text-main) !important;
+}
+
+.el-tabs__item.is-active,
+.el-tabs__item:hover {
+  color: var(--accent) !important;
+}
+
+.el-tabs__active-bar {
+  background-color: var(--accent) !important;
+  box-shadow: 0 0 14px rgba(0, 231, 255, 0.26);
+}
+
+.el-pagination button,
+.el-pagination .el-pager li {
+  background: rgba(5, 17, 25, 0.84) !important;
+  color: var(--text-main) !important;
+}
+
+.el-pagination .el-pager li.is-active {
+  color: #011219 !important;
+  background: var(--accent) !important;
+}

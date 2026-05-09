@@ -41,7 +41,13 @@
       </div>
     </div>
 
-    <el-card class="surface-card" shadow="never">
+    <PageError
+      v-if="errorMessage"
+      :description="errorMessage"
+      @retry="load"
+    />
+
+    <el-card v-loading="loading" class="surface-card" shadow="never">
       <div class="toolbar-grid">
         <el-input
           v-model="search"
@@ -166,6 +172,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { saasApi } from '../../api/saas'
+import { logAuditEvent } from '../../api/audit'
+import { confirmDestructive } from '../../utils/confirm'
+import { useAuthStore } from '../../stores/auth'
+import PageError from '../../components/PageError.vue'
 import {
   extractPaginated,
   formatDateTime,
@@ -175,7 +185,10 @@ import {
   planTagType,
 } from '../../utils/saas'
 
+const auth = useAuthStore()
+
 const loading = ref(false)
+const errorMessage = ref('')
 const rows = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -191,6 +204,7 @@ const statusCount = (value) => rows.value.filter((row) => row.status === value).
 
 const load = async () => {
   loading.value = true
+  errorMessage.value = ''
   try {
     const { data } = await saasApi.landingLeads({
       page: page.value,
@@ -202,6 +216,11 @@ const load = async () => {
     rows.value = result.rows
     total.value = result.total
     page.value = result.currentPage
+  } catch (error) {
+    console.error('[LandingLeads] yuklashda xato', error)
+    errorMessage.value = error?.response?.data?.message
+      || error?.message
+      || "Landing leadlarni olishda xato yuz berdi"
   } finally {
     loading.value = false
   }
@@ -223,8 +242,32 @@ const resetFilters = () => {
 }
 
 const setStatus = async (row, nextStatus) => {
-  await saasApi.updateLandingLead(row.id, { status: nextStatus })
-  ElMessage.success(`So‘rov holati: ${leadStatusLabel(nextStatus)}`)
-  await load()
+  try {
+    if (nextStatus === 'archived') {
+      await confirmDestructive(
+        `«${row.club_name}» so'rovini arxivga olasizmi?`,
+        {
+          title: 'Arxiv',
+          confirmButtonText: 'Arxivga olish',
+          type: 'warning',
+        },
+      )
+    }
+
+    await saasApi.updateLandingLead(row.id, { status: nextStatus })
+    ElMessage.success(`So'rov holati: ${leadStatusLabel(nextStatus)}`)
+
+    await logAuditEvent({
+      action: `lead.status.${nextStatus}`,
+      target_id: row.id,
+      target_name: row.club_name,
+      performed_by: auth.admin?.email || null,
+    })
+
+    await load()
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    console.error('[LandingLeads] status o\'zgartirish xato', error)
+  }
 }
 </script>

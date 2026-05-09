@@ -35,7 +35,13 @@
       </div>
     </div>
 
-    <el-card class="surface-card" shadow="never">
+    <PageError
+      v-if="errorMessage"
+      :description="errorMessage"
+      @retry="load"
+    />
+
+    <el-card v-loading="loading" class="surface-card" shadow="never">
       <div class="toolbar-grid">
         <el-select
           v-model="tenantId"
@@ -205,7 +211,11 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { saasApi } from '../../api/saas'
-import { ElMessageBox, ElMessage } from 'element-plus'
+import { logAuditEvent } from '../../api/audit'
+import { ElMessage } from 'element-plus'
+import { confirmDestructive } from '../../utils/confirm'
+import { useAuthStore } from '../../stores/auth'
+import PageError from '../../components/PageError.vue'
 import {
   calculateExtendedExpiry,
   extractPaginated,
@@ -215,7 +225,10 @@ import {
   statusTagType,
 } from '../../utils/saas'
 
+const auth = useAuthStore()
+
 const loading = ref(false)
+const errorMessage = ref('')
 const rows = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -276,6 +289,8 @@ const searchTenants = async (query = '') => {
 
     const result = extractPaginated(data)
     mergeTenantOptions(result.rows)
+  } catch (error) {
+    console.error('[Licenses] tenant qidirishda xato', error)
   } finally {
     tenantSearchLoading.value = false
   }
@@ -283,6 +298,7 @@ const searchTenants = async (query = '') => {
 
 const load = async () => {
   loading.value = true
+  errorMessage.value = ''
   try {
     const { data } = await saasApi.licenses({
       page: page.value,
@@ -294,6 +310,11 @@ const load = async () => {
     total.value = result.total
     page.value = result.currentPage
     hydrateTenantsFromRows(result.rows)
+  } catch (error) {
+    console.error('[Licenses] ro\'yxat yuklanmadi', error)
+    errorMessage.value = error?.response?.data?.message
+      || error?.message
+      || "Litsenziyalar ro'yxatini olishda xato yuz berdi"
   } finally {
     loading.value = false
   }
@@ -339,8 +360,18 @@ const createLicense = async () => {
     createOpen.value = false
     ElMessage.success(`Litsenziya yaratildi: ${data.data.key}`)
 
+    await logAuditEvent({
+      action: 'license.create',
+      target_id: data?.data?.id ?? null,
+      target_name: data?.data?.key ?? null,
+      performed_by: auth.admin?.email || null,
+      meta: { tenant_id: createTenantId.value, days: days.value },
+    })
+
     page.value = 1
     await load()
+  } catch (error) {
+    console.error('[Licenses] yaratishda xato', error)
   } finally {
     creating.value = false
   }
@@ -370,18 +401,49 @@ const extendLicense = async () => {
     await saasApi.updateLicense(extendTarget.value.id, { expires_at: expiresAt })
     extendOpen.value = false
     ElMessage.success("Litsenziya muddati uzaytirildi")
+
+    await logAuditEvent({
+      action: 'license.extend',
+      target_id: extendTarget.value.id,
+      target_name: extendTarget.value.key,
+      performed_by: auth.admin?.email || null,
+      meta: { added_days: extendDays.value },
+    })
+
     await load()
+  } catch (error) {
+    console.error('[Licenses] muddatni uzaytirish xato', error)
   } finally {
     extending.value = false
   }
 }
 
 const revoke = async (row) => {
-  await ElMessageBox.confirm(`${row.key} litsenziyasini bekor qilaymi?`, 'Tasdiqlash', {
-    type: 'warning',
-  })
-  await saasApi.revokeLicense(row.id)
-  ElMessage.success('Litsenziya bekor qilindi')
-  await load()
+  try {
+    await confirmDestructive(
+      `«${row.key}» litsenziyasini bekor qilasizmi? Bu ish qaytarib bo'lmaydi.`,
+      {
+        title: 'Litsenziyani bekor qilish',
+        confirmButtonText: 'Bekor qilish',
+        cancelButtonText: 'Yo\'q',
+        type: 'warning',
+      },
+    )
+
+    await saasApi.revokeLicense(row.id)
+    ElMessage.success('Litsenziya bekor qilindi')
+
+    await logAuditEvent({
+      action: 'license.revoke',
+      target_id: row.id,
+      target_name: row.key,
+      performed_by: auth.admin?.email || null,
+    })
+
+    await load()
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    console.error('[Licenses] revoke xato', error)
+  }
 }
 </script>

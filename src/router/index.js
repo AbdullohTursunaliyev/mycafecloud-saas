@@ -13,6 +13,7 @@ const routes = [
             { path: 'plans', component: () => import('../pages/saas/Plans.vue') },
             { path: 'reports', component: () => import('../pages/saas/Reports.vue') },
             { path: 'leads', component: () => import('../pages/saas/LandingLeads.vue') },
+            { path: 'audit', component: () => import('../pages/saas/Audit.vue') },
             { path: '', redirect: '/saas/tenants' },
         ],
     },

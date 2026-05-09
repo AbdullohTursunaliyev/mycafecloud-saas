@@ -1,0 +1,60 @@
+/* Design tokens — :root o'zgaruvchilari va Element Plus theme bridge.
+   Aytmoqchi: barcha boshqa modullar shu o'zgaruvchilarga tayanadi —
+   shuning uchun manifest'da birinchi import bo'lishi shart. */
+
+:root {
+  color-scheme: dark;
+  --font-display: "Orbitron", "Eurostile", "Segoe UI", sans-serif;
+  --font-body: "Space Grotesk", "Segoe UI", sans-serif;
+  --bg-canvas: #02070b;
+  --bg-shell: rgba(4, 14, 21, 0.74);
+  --surface: rgba(5, 17, 25, 0.8);
+  --surface-strong: rgba(7, 21, 31, 0.95);
+  --sidebar-bg: linear-gradient(180deg, rgba(1, 8, 12, 0.98) 0%, rgba(2, 19, 29, 0.98) 55%, rgba(1, 10, 15, 1) 100%);
+  --sidebar-soft: rgba(0, 235, 255, 0.08);
+  --text-main: #effcff;
+  --text-soft: #7ba2af;
+  --line: rgba(0, 231, 255, 0.14);
+  --line-strong: rgba(0, 231, 255, 0.3);
+  --accent: #00e7ff;
+  --accent-strong: #00b9df;
+  --accent-soft: rgba(0, 231, 255, 0.12);
+  --success-soft: rgba(32, 214, 166, 0.16);
+  --warning-soft: rgba(255, 182, 71, 0.18);
+  --danger-soft: rgba(255, 87, 128, 0.14);
+  --shadow-lg: 0 30px 90px rgba(0, 0, 0, 0.56), 0 0 48px rgba(0, 231, 255, 0.08);
+  --shadow-md: 0 20px 56px rgba(0, 0, 0, 0.42), 0 0 26px rgba(0, 231, 255, 0.05);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--text-main);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(0, 231, 255, 0.18), transparent 20%),
+    radial-gradient(circle at 82% 12%, rgba(255, 255, 255, 0.08), transparent 18%),
+    radial-gradient(circle at 50% 115%, rgba(0, 119, 255, 0.12), transparent 26%),
+    linear-gradient(180deg, #02070b 0%, #030c12 48%, #010407 100%);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: #4bebff;
+  --el-color-primary-light-5: #79f0ff;
+  --el-color-primary-light-8: #c0fbff;
+  --el-color-primary-dark-2: var(--accent-strong);
+  --el-border-radius-base: 16px;
+  --el-border-radius-round: 999px;
+  --el-bg-color: #07131a;
+  --el-bg-color-page: #030b11;
+  --el-fill-color-blank: #07131a;
+  --el-fill-color-light: rgba(255, 255, 255, 0.04);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.02);
+  --el-border-color: rgba(0, 231, 255, 0.14);
+  --el-border-color-light: rgba(0, 231, 255, 0.1);
+  --el-border-color-lighter: rgba(0, 231, 255, 0.06);
+  --el-text-color-primary: var(--text-main);
+  --el-text-color-regular: #b4dbe4;
+  --el-text-color-secondary: var(--text-soft);
+  --el-mask-color: rgba(1, 6, 10, 0.72);
+  --el-dialog-bg-color: rgba(5, 18, 27, 0.94);
+}

@@ -2,6 +2,26 @@
   <section class="page-stack">
     <el-button class="back-button" @click="router.back()">← Orqaga</el-button>
 
+    <div
+      v-if="tenant?.status === 'suspended'"
+      class="tenant-suspended-banner"
+      role="alert"
+    >
+      <div class="tenant-suspended-banner__icon" aria-hidden="true">
+        <el-icon><WarningFilled /></el-icon>
+      </div>
+      <div style="flex: 1">
+        <h3 class="tenant-suspended-banner__title">
+          Bu tenant suspend qilingan — operator paneli bloklangan
+        </h3>
+        <p class="tenant-suspended-banner__copy">
+          Klub xodimlari hozir tizimga kira olmaydi. Faollashtirish uchun yuqoridagi
+          “Faollashtirish” tugmasini bosing yoki tarif holatini tekshiring.
+        </p>
+      </div>
+      <el-button type="success" @click="toggleTenant">Faollashtirish</el-button>
+    </div>
+
     <div v-if="tenant" class="page-hero detail-hero">
       <div>
         <p class="eyebrow">Klub tafsilotlari</p>
@@ -27,7 +47,16 @@
       </div>
     </div>
 
-    <el-skeleton v-else :rows="5" animated />
+    <PageError
+      v-else-if="tenantError && !tenantLoading"
+      title="Klub ma'lumotini yuklab bo'lmadi"
+      :description="tenantError"
+      @retry="loadTenant"
+    />
+
+    <el-card v-else class="surface-card" shadow="never">
+      <el-skeleton :rows="5" animated />
+    </el-card>
 
     <div class="split-grid">
       <el-card class="surface-card" shadow="never">
@@ -296,6 +325,24 @@
             </div>
           </div>
         </el-card>
+
+        <AuditFeedCard
+          title="So'nggi audit yozuvlari"
+          :rows="auditEvents"
+          :loading="auditLoading"
+          :error="auditError"
+          empty-description="Bu tenant bo'yicha hali audit yozuvi yo'q"
+          @refresh="loadAudit"
+        />
+        <div class="hero-actions" style="margin-top: -8px">
+          <el-button
+            text
+            type="primary"
+            @click="router.push({ path: '/saas/audit', query: { target_id: tenantId } })"
+          >
+            Barcha yozuvlarni ko'rish →
+          </el-button>
+        </div>
       </div>
     </div>
 
@@ -392,8 +439,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { WarningFilled } from '@element-plus/icons-vue'
 import { saasApi } from '../../api/saas'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { logAuditEvent } from '../../api/audit'
+import { ElMessage } from 'element-plus'
+import { confirmDestructive, confirmTypedName } from '../../utils/confirm'
+import { useAuthStore } from '../../stores/auth'
+import AuditFeedCard from '../../components/AuditFeedCard.vue'
+import PageError from '../../components/PageError.vue'
 import {
   calculateExtendedExpiry,
   extractPaginated,
@@ -409,13 +462,20 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const tab = ref('staff')
 
 const tenant = ref(null)
 const tenantLoading = ref(false)
+const tenantError = ref('')
 const plans = ref([])
 const tenantPlanId = ref(null)
 const planSaving = ref(false)
+
+// Audit log mini-feed (top 5 latest entries for this tenant)
+const auditEvents = ref([])
+const auditLoading = ref(false)
+const auditError = ref('')
 
 // License modal
 const licenseOpen = ref(false)
@@ -472,18 +532,50 @@ const tenantFeatureEntries = computed(() => Object.entries(tenant.value?.saas_pl
 
 const loadTenant = async () => {
   tenantLoading.value = true
+  tenantError.value = ''
   try {
     const { data } = await saasApi.tenant(tenantId.value)
     tenant.value = data.data
     tenantPlanId.value = data.data?.saas_plan?.id ?? null
+  } catch (error) {
+    console.error('[TenantDetail] tenant yuklanmadi', error)
+    tenantError.value = error?.response?.data?.message
+      || error?.message
+      || "Klub ma'lumotini olishda xato yuz berdi"
   } finally {
     tenantLoading.value = false
   }
 }
 
+const loadAudit = async () => {
+  auditLoading.value = true
+  auditError.value = ''
+  try {
+    const { data } = await saasApi.auditList({
+      target_id: tenantId.value,
+      per_page: 5,
+      page: 1,
+    })
+    const root = data?.data
+    const list = Array.isArray(root) ? root : Array.isArray(root?.data) ? root.data : []
+    auditEvents.value = list.slice(0, 5)
+  } catch (error) {
+    console.error('[TenantDetail] audit log yuklanmadi', error)
+    auditError.value = error?.response?.status === 404
+      ? "Audit endpointi hali ishga tushmagan"
+      : (error?.response?.data?.message || "Audit log yuklab bo'lmadi")
+  } finally {
+    auditLoading.value = false
+  }
+}
+
 const loadPlans = async () => {
-  const { data } = await saasApi.plans()
-  plans.value = extractRows(data)
+  try {
+    const { data } = await saasApi.plans()
+    plans.value = extractRows(data)
+  } catch (error) {
+    console.error('[TenantDetail] tariflar yuklanmadi', error)
+  }
 }
 
 const loadOperators = async () => {
@@ -491,6 +583,8 @@ const loadOperators = async () => {
   try {
     const { data } = await saasApi.tenantOperators(tenantId.value)
     operators.value = extractRows(data)
+  } catch (error) {
+    console.error('[TenantDetail] operatorlar yuklanmadi', error)
   } finally {
     opsLoading.value = false
   }
@@ -507,6 +601,8 @@ const loadLicenses = async () => {
     licenses.value = result.rows
     licenseTotal.value = result.total
     licensePage.value = result.currentPage
+  } catch (error) {
+    console.error('[TenantDetail] litsenziyalar yuklanmadi', error)
   } finally {
     licenseLoading.value = false
   }
@@ -518,26 +614,92 @@ watch(
     tab.value = 'staff'
     licensePage.value = 1
     await loadTenant()
-    await Promise.all([loadOperators(), loadLicenses(), loadPlans()])
+    await Promise.all([loadOperators(), loadLicenses(), loadPlans(), loadAudit()])
   },
   { immediate: true },
 )
 
 const toggleTenant = async () => {
-  const newStatus = tenant.value.status === 'active' ? 'suspended' : 'active'
-  await saasApi.updateTenant(tenant.value.id, { status: newStatus })
-  ElMessage.success("Klub holati yangilandi")
-  await loadTenant()
+  if (!tenant.value) return
+
+  const isSuspending = tenant.value.status === 'active'
+  const newStatus = isSuspending ? 'suspended' : 'active'
+  const tenantName = tenant.value.name
+
+  try {
+    if (isSuspending) {
+      await confirmDestructive(
+        `«${tenantName}» tenantni suspend qilish? Operator paneli darhol bloklanadi.`,
+        {
+          title: 'Klubni to\'xtatish',
+          confirmButtonText: 'Davom etish',
+          type: 'warning',
+        },
+      )
+      await confirmTypedName(tenantName, {
+        title: 'Tasdiqlovchi qadam',
+        message: `Tasdiqlash uchun klub nomini aynan kiriting: «${tenantName}»`,
+        confirmButtonText: 'Suspend qilish',
+      })
+    } else {
+      await confirmDestructive(
+        `«${tenantName}» tenantni faollashtirasizmi?`,
+        { title: 'Faollashtirish', confirmButtonText: 'Faollashtirish', type: 'info' },
+      )
+    }
+
+    await saasApi.updateTenant(tenant.value.id, { status: newStatus })
+    ElMessage.success(isSuspending ? 'Klub to\'xtatildi' : 'Klub faollashtirildi')
+
+    await logAuditEvent({
+      action: isSuspending ? 'tenant.suspend' : 'tenant.activate',
+      target_id: tenant.value.id,
+      target_name: tenantName,
+      performed_by: auth.admin?.email || null,
+    })
+
+    await Promise.all([loadTenant(), loadAudit()])
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    console.error('[TenantDetail] toggleTenant xato', error)
+  }
 }
 
 const saveTenantPlan = async () => {
   if (!tenant.value || !tenantPlanDirty.value) return
 
+  const targetPlan = plans.value.find((plan) => plan.id === tenantPlanId.value)
+
+  try {
+    await confirmDestructive(
+      `«${tenant.value.name}» tenant tarifini «${targetPlan?.name || '—'}»ga o'zgartirasizmi? Bu summa shu oydan boshlab qayta hisoblanadi.`,
+      {
+        title: 'Tarifni almashtirish',
+        confirmButtonText: 'Tarifni almashtirish',
+        type: 'warning',
+      },
+    )
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    throw error
+  }
+
   planSaving.value = true
   try {
     await saasApi.updateTenant(tenant.value.id, { saas_plan_id: tenantPlanId.value })
     ElMessage.success('Klub tarifi yangilandi')
-    await loadTenant()
+
+    await logAuditEvent({
+      action: 'tenant.plan.change',
+      target_id: tenant.value.id,
+      target_name: tenant.value.name,
+      performed_by: auth.admin?.email || null,
+      meta: { plan_id: tenantPlanId.value },
+    })
+
+    await Promise.all([loadTenant(), loadAudit()])
+  } catch (error) {
+    console.error('[TenantDetail] tarifni saqlash xato', error)
   } finally {
     planSaving.value = false
   }
@@ -554,9 +716,20 @@ const createLicense = async () => {
     const expiresAt = new Date(Date.now() + days.value * 24 * 60 * 60 * 1000).toISOString()
     const { data } = await saasApi.createLicense(tenant.value.id, { expires_at: expiresAt })
     ElMessage.success(`Litsenziya yaratildi: ${data.data.key}`)
+
+    await logAuditEvent({
+      action: 'license.create',
+      target_id: data?.data?.id ?? null,
+      target_name: data?.data?.key ?? null,
+      performed_by: auth.admin?.email || null,
+      meta: { tenant_id: tenant.value.id, days: days.value },
+    })
+
     licenseOpen.value = false
     licensePage.value = 1
-    await Promise.all([loadTenant(), loadLicenses()])
+    await Promise.all([loadTenant(), loadLicenses(), loadAudit()])
+  } catch (error) {
+    console.error('[TenantDetail] litsenziya yaratish xato', error)
   } finally {
     creatingLicense.value = false
   }
@@ -580,20 +753,50 @@ const extendSelectedLicense = async () => {
     await saasApi.updateLicense(extendLicenseTarget.value.id, { expires_at: expiresAt })
     extendLicenseOpen.value = false
     ElMessage.success("Litsenziya muddati uzaytirildi")
-    await Promise.all([loadTenant(), loadLicenses()])
+
+    await logAuditEvent({
+      action: 'license.extend',
+      target_id: extendLicenseTarget.value.id,
+      target_name: extendLicenseTarget.value.key,
+      performed_by: auth.admin?.email || null,
+      meta: { added_days: extendLicenseDays.value },
+    })
+
+    await Promise.all([loadTenant(), loadLicenses(), loadAudit()])
+  } catch (error) {
+    console.error('[TenantDetail] muddatni uzaytirish xato', error)
   } finally {
     extendingLicense.value = false
   }
 }
 
 const revokeLicense = async (row) => {
-  await ElMessageBox.confirm(`${row.key} litsenziyasini bekor qilaymi?`, 'Tasdiqlash', {
-    type: 'warning',
-  })
+  try {
+    await confirmDestructive(
+      `«${row.key}» litsenziyasini bekor qilasizmi? Bu ish qaytarib bo'lmaydi.`,
+      {
+        title: 'Litsenziyani bekor qilish',
+        confirmButtonText: 'Bekor qilish',
+        cancelButtonText: 'Yo\'q',
+        type: 'warning',
+      },
+    )
 
-  await saasApi.revokeLicense(row.id)
-  ElMessage.success('Litsenziya bekor qilindi')
-  await Promise.all([loadTenant(), loadLicenses()])
+    await saasApi.revokeLicense(row.id)
+    ElMessage.success('Litsenziya bekor qilindi')
+
+    await logAuditEvent({
+      action: 'license.revoke',
+      target_id: row.id,
+      target_name: row.key,
+      performed_by: auth.admin?.email || null,
+    })
+
+    await Promise.all([loadTenant(), loadLicenses(), loadAudit()])
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    console.error('[TenantDetail] revoke xato', error)
+  }
 }
 
 const copyKey = async (key) => {
@@ -635,9 +838,46 @@ const openEditOperator = (row) => {
 }
 
 const toggleOperator = async (row) => {
-  await saasApi.updateTenantOperator(row.id, { is_active: !row.is_active })
-  ElMessage.success('Operator holati yangilandi')
-  await loadOperators()
+  const willDisable = !!row.is_active
+  const isOwner = (row.role || '').toLowerCase() === 'owner'
+  try {
+    if (willDisable) {
+      const message = isOwner
+        ? `«${row.name || row.login}» owner rolidagi operator. Uni o'chirsangiz klubning eng yuqori boshqaruvchisi tizimga kira olmaydi. Davom etamizmi?`
+        : `«${row.name || row.login}» operatorni o'chirib turasizmi? Operator panelga kira olmaydi.`
+
+      await confirmDestructive(message, {
+        title: isOwner ? 'Owner operatorni o\'chirish' : 'Operatorni o\'chirish',
+        confirmButtonText: 'O\'chirish',
+        type: 'warning',
+      })
+
+      if (isOwner) {
+        // Owner — qo'shimcha qadam: nomini terib tasdiqlatamiz
+        await confirmTypedName(row.login, {
+          title: 'Tasdiqlovchi qadam',
+          message: `Owner operatorni o'chirish uchun login (${row.login})ni aynan kiriting.`,
+          confirmButtonText: 'O\'chirish',
+        })
+      }
+    }
+
+    await saasApi.updateTenantOperator(row.id, { is_active: !row.is_active })
+    ElMessage.success('Operator holati yangilandi')
+
+    await logAuditEvent({
+      action: willDisable ? 'operator.disable' : 'operator.enable',
+      target_id: row.id,
+      target_name: row.name || row.login,
+      performed_by: auth.admin?.email || null,
+      meta: { tenant_id: tenant.value?.id ?? null, role: row.role },
+    })
+
+    await Promise.all([loadOperators(), loadAudit()])
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    console.error('[TenantDetail] operator toggle xato', error)
+  }
 }
 
 const saveOperator = async () => {

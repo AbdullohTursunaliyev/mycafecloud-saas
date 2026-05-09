@@ -41,7 +41,28 @@
       </div>
     </div>
 
-    <div class="plans-grid">
+    <PageError
+      v-if="errorMessage"
+      :description="errorMessage"
+      @retry="load"
+    />
+
+    <div v-if="loading && !plans.length" class="plans-grid">
+      <el-card
+        v-for="placeholder in 2"
+        :key="placeholder"
+        class="surface-card plan-card"
+        shadow="never"
+      >
+        <el-skeleton :rows="6" animated />
+      </el-card>
+    </div>
+
+    <div v-else-if="!plans.length && !loading && !errorMessage" class="empty-state">
+      <el-empty description="Hozircha tarif yaratilmagan" />
+    </div>
+
+    <div v-else class="plans-grid">
       <el-card
         v-for="plan in plans"
         :key="plan.id"
@@ -172,6 +193,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { saasApi } from '../../api/saas'
+import { logAuditEvent } from '../../api/audit'
+import { confirmDestructive } from '../../utils/confirm'
+import { useAuthStore } from '../../stores/auth'
+import PageError from '../../components/PageError.vue'
 import {
   extractRows,
   featureLabel,
@@ -182,7 +207,10 @@ import {
   statusTagType,
 } from '../../utils/saas'
 
+const auth = useAuthStore()
+
 const loading = ref(false)
+const errorMessage = ref('')
 const savingId = ref(null)
 const plans = ref([])
 const drafts = ref({})
@@ -241,11 +269,17 @@ const enabledFeatureCount = (planId) => (
 
 const load = async () => {
   loading.value = true
+  errorMessage.value = ''
   try {
     const { data } = await saasApi.plans()
     const rows = extractRows(data)
     plans.value = rows
     ensureDrafts(rows)
+  } catch (error) {
+    console.error('[Plans] yuklashda xato', error)
+    errorMessage.value = error?.response?.data?.message
+      || error?.message
+      || "Tariflar ro'yxatini olishda xato yuz berdi"
   } finally {
     loading.value = false
   }
@@ -255,6 +289,25 @@ onMounted(load)
 
 const savePlan = async (plan) => {
   const draft = draftFor(plan.id)
+
+  // Tarif barcha tenantlarning oylik schyotini o'zgartiradi —
+  // tasodifiy clicklarning oldi olinadi.
+  try {
+    const willSuspend = draft.status === 'suspended' && plan.status !== 'suspended'
+    const message = willSuspend
+      ? `«${plan.name}» tarifini to'xtatasizmi? Bu tarifda yangi tenant ochib bo'lmaydi.`
+      : `«${plan.name}» tarifini saqlaysizmi? O'zgarishlar barcha tenantlarning hisob-kitobiga ta'sir qiladi.`
+
+    await confirmDestructive(message, {
+      title: 'Tarifni saqlash',
+      confirmButtonText: 'Saqlash',
+      type: willSuspend ? 'warning' : 'info',
+    })
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+    throw error
+  }
+
   savingId.value = plan.id
 
   try {
@@ -273,7 +326,18 @@ const savePlan = async (plan) => {
 
     await saasApi.updatePlan(plan.id, payload)
     ElMessage.success(`${planCodeLabel(plan.code)} tarif saqlandi`)
+
+    await logAuditEvent({
+      action: 'plan.update',
+      target_id: plan.id,
+      target_name: plan.name,
+      performed_by: auth.admin?.email || null,
+      meta: { status: payload.status, price_per_pc_uzs: payload.price_per_pc_uzs },
+    })
+
     await load()
+  } catch (error) {
+    console.error('[Plans] saqlash xato', error)
   } finally {
     savingId.value = null
   }

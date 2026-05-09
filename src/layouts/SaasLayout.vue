@@ -52,6 +52,14 @@
               <span class="menu-item-subtitle">Basic, Pro va PC narxi</span>
             </div>
           </el-menu-item>
+
+          <el-menu-item index="/saas/audit">
+            <el-icon><Document /></el-icon>
+            <div class="menu-item-copy">
+              <span class="menu-item-title">Audit log</span>
+              <span class="menu-item-subtitle">Kim, qachon, qaysi resursga</span>
+            </div>
+          </el-menu-item>
         </el-menu>
       </div>
 
@@ -94,10 +102,11 @@
 </template>
 
 <script setup>
-import { Calendar, Coin, Key, Message, OfficeBuilding, SwitchButton, TrendCharts } from '@element-plus/icons-vue'
+import { Calendar, Coin, Document, Key, Message, OfficeBuilding, SwitchButton, TrendCharts } from '@element-plus/icons-vue'
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { confirmDestructive } from '../utils/confirm'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -113,6 +122,7 @@ const menuIndex = computed(() => {
   if (route.path.startsWith('/saas/reports')) return '/saas/reports'
   if (route.path.startsWith('/saas/leads')) return '/saas/leads'
   if (route.path.startsWith('/saas/plans')) return '/saas/plans'
+  if (route.path.startsWith('/saas/audit')) return '/saas/audit'
   return '/saas/tenants'
 })
 
@@ -121,6 +131,7 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/saas/leads')) return 'Landing so‘rovlari'
   if (route.path.startsWith('/saas/plans')) return 'SaaS tariflari'
   if (route.path.startsWith('/saas/licenses')) return 'Litsenziyalar'
+  if (route.path.startsWith('/saas/audit')) return 'Audit log'
   if (route.path.startsWith('/saas/tenants/')) return 'Klub tafsilotlari'
   return 'Klublar'
 })
@@ -137,6 +148,9 @@ const pageDescription = computed(() => {
   }
   if (route.path.startsWith('/saas/licenses')) {
     return "Litsenziyalarni klubga biriktiring, muddatini kuzating va holatini nazorat qiling."
+  }
+  if (route.path.startsWith('/saas/audit')) {
+    return "Suspend, revoke, plan o'zgartirish va boshqa destruktiv amallarning tarixini bitta joydan kuzating."
   }
   if (route.path.startsWith('/saas/tenants/')) {
     return "Tanlangan klubning operatorlari, holati va unga bog'langan litsenziyalari shu sahifada jamlangan."
@@ -156,5 +170,16 @@ const adminLabel = computed(() => (
   auth.admin ? `${auth.admin.name} • ${auth.admin.email}` : 'Admin sessiyasi'
 ))
 
-const logout = () => auth.logout()
+const logout = async () => {
+  try {
+    await confirmDestructive('Sessiyadan chiqasizmi?', {
+      title: 'Chiqish',
+      confirmButtonText: 'Chiqish',
+      type: 'info',
+    })
+    auth.logout()
+  } catch (error) {
+    if (error === 'cancel' || error?.message === 'cancel') return
+  }
+}
 </script>

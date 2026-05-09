@@ -42,7 +42,13 @@
       </div>
     </div>
 
-    <el-card class="surface-card" shadow="never">
+    <PageError
+      v-if="errorMessage"
+      :description="errorMessage"
+      @retry="load"
+    />
+
+    <el-card v-loading="loading" class="surface-card" shadow="never">
       <div class="toolbar-grid">
         <el-input
           v-model="search"
@@ -151,20 +157,25 @@
     </el-card>
 
     <el-dialog v-model="createOpen" title="Yangi klub yaratish" width="460px">
-      <el-form label-position="top">
-        <el-form-item label="Klub nomi">
-          <el-input v-model="createName" placeholder="Masalan: Chilonzor Club" />
+      <el-form
+        ref="createFormRef"
+        label-position="top"
+        :model="createForm"
+        :rules="createRules"
+      >
+        <el-form-item label="Klub nomi" prop="name">
+          <el-input v-model="createForm.name" placeholder="Masalan: Chilonzor Club" />
         </el-form-item>
 
-        <el-form-item label="Holat">
-          <el-select v-model="createStatus" class="full-width">
+        <el-form-item label="Holat" prop="status">
+          <el-select v-model="createForm.status" class="full-width">
             <el-option label="Faol" value="active" />
             <el-option label="To'xtatilgan" value="suspended" />
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Tarif">
-          <el-select v-model="createPlanId" class="full-width">
+        <el-form-item label="Tarif" prop="planId">
+          <el-select v-model="createForm.planId" class="full-width">
             <el-option
               v-for="plan in plans"
               :key="plan.id"
@@ -187,7 +198,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { saasApi } from '../../api/saas'
+import { logAuditEvent } from '../../api/audit'
 import { ElMessage } from 'element-plus'
+import { confirmDestructive, confirmTypedName } from '../../utils/confirm'
+import { useAuthStore } from '../../stores/auth'
+import PageError from '../../components/PageError.vue'
 import {
   extractPaginated,
   extractRows,
@@ -199,8 +214,10 @@ import {
 } from '../../utils/saas'
 
 const router = useRouter()
+const auth = useAuthStore()
 
 const loading = ref(false)
+const errorMessage = ref('')
 const rows = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -212,9 +229,24 @@ const planCode = ref('')
 
 const createOpen = ref(false)
 const creating = ref(false)
-const createName = ref('')
-const createStatus = ref('active')
-const createPlanId = ref(null)
+const createFormRef = ref(null)
+const createForm = ref({
+  name: '',
+  status: 'active',
+  planId: null,
+})
+const createRules = {
+  name: [
+    { required: true, message: 'Klub nomi majburiy', trigger: 'blur' },
+    { min: 2, max: 64, message: 'Nom 2-64 ta belgi orasida bo\'lsin', trigger: 'blur' },
+  ],
+  status: [
+    { required: true, message: 'Holat tanlang', trigger: 'change' },
+  ],
+  planId: [
+    { required: true, message: 'Tarif tanlang', trigger: 'change' },
+  ],
+}
 
 const activeCount = computed(() => rows.value.filter((row) => row.status === 'active').length)
 const proCount = computed(() => rows.value.filter((row) => row.saas_plan?.code === 'pro').length)
@@ -223,15 +255,20 @@ const pageMonthlyEstimate = computed(() => (
 ))
 
 const loadPlans = async () => {
-  const { data } = await saasApi.plans()
-  plans.value = extractRows(data)
-  if (!createPlanId.value) {
-    createPlanId.value = plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null
+  try {
+    const { data } = await saasApi.plans()
+    plans.value = extractRows(data)
+    if (!createForm.value.planId) {
+      createForm.value.planId = plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null
+    }
+  } catch (error) {
+    console.error('[Tenants] tarif ro\'yxati yuklanmadi', error)
   }
 }
 
 const load = async () => {
   loading.value = true
+  errorMessage.value = ''
   try {
     const { data } = await saasApi.tenants({
       page: page.value,
@@ -243,6 +280,12 @@ const load = async () => {
     rows.value = result.rows
     total.value = result.total
     page.value = result.currentPage
+  } catch (error) {
+    console.error('[Tenants] ro\'yxat yuklanmadi', error)
+    errorMessage.value = error?.response?.data?.message
+      || error?.message
+      || "Klublar ro'yxatini olishda xato yuz berdi"
+    // global interceptor toast'ni allaqachon ko'rsatadi
   } finally {
     loading.value = false
   }
@@ -268,36 +311,99 @@ const resetFilters = () => {
 const go = (row) => router.push(`/saas/tenants/${row.id}`)
 
 const toggle = async (row) => {
-  const newStatus = row.status === 'active' ? 'suspended' : 'active'
-  await saasApi.updateTenant(row.id, { status: newStatus })
-  ElMessage.success("Klub holati yangilandi")
-  await load()
+  const isSuspending = row.status === 'active'
+  const newStatus = isSuspending ? 'suspended' : 'active'
+
+  try {
+    if (isSuspending) {
+      // Suspend — bu tenantning operator paneli darhol bloklanadi.
+      // Birinchi tasdiqlash + ikkinchi bosqich: klub nomini terib kirish.
+      await confirmDestructive(
+        `«${row.name}» tenantni suspend qilish? Operator paneli darhol bloklanadi va xizmat to'xtaydi.`,
+        {
+          title: 'Klubni to\'xtatish',
+          confirmButtonText: 'Davom etish',
+          type: 'warning',
+        },
+      )
+      await confirmTypedName(row.name, {
+        title: 'Tasdiqlovchi qadam',
+        message: `Tasdiqlash uchun klub nomini aynan kiriting: «${row.name}»`,
+        confirmButtonText: 'Suspend qilish',
+      })
+    } else {
+      await confirmDestructive(
+        `«${row.name}» tenantni qayta faollashtirasizmi?`,
+        { title: 'Faollashtirish', confirmButtonText: 'Faollashtirish', type: 'info' },
+      )
+    }
+
+    await saasApi.updateTenant(row.id, { status: newStatus })
+    ElMessage.success(isSuspending ? 'Klub to\'xtatildi' : 'Klub faollashtirildi')
+
+    await logAuditEvent({
+      action: isSuspending ? 'tenant.suspend' : 'tenant.activate',
+      target_id: row.id,
+      target_name: row.name,
+      performed_by: auth.admin?.email || null,
+    })
+
+    await load()
+  } catch (error) {
+    // ElMessageBox cancel — `cancel` string yoki Error qaytaradi: jim yutamiz
+    if (error === 'cancel' || error?.message === 'cancel') return
+    if (error?.response) {
+      // axios xato — global interceptor allaqachon toast ko'rsatdi
+      console.error('[Tenants] toggle xato', error)
+      return
+    }
+    // boshqa hollar (validatsiya bekor qilingan, va h.k.) — jim
+  }
 }
 
 const openCreate = () => {
-  createName.value = ''
-  createStatus.value = 'active'
-  createPlanId.value = plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null
+  createForm.value = {
+    name: '',
+    status: 'active',
+    planId: plans.value.find((plan) => plan.code === 'basic')?.id ?? plans.value[0]?.id ?? null,
+  }
   createOpen.value = true
+  // Eski validatsiya messageslarni tozalash
+  createFormRef.value?.clearValidate?.()
 }
 
 const createTenant = async () => {
-  if (!createName.value.trim()) {
-    ElMessage.warning('Klub nomini kiriting')
+  // El-form rules birinchi navbatda — Zod-style schema'ga teng
+  try {
+    const valid = await createFormRef.value?.validate?.()
+    if (!valid) return
+  } catch {
+    // Form invalid — Element Plus xato xabarlarni o'zi ko'rsatadi
     return
   }
 
   creating.value = true
   try {
-    await saasApi.createTenant({
-      name: createName.value.trim(),
-      status: createStatus.value,
-      saas_plan_id: createPlanId.value,
+    const trimmedName = createForm.value.name.trim()
+    const { data } = await saasApi.createTenant({
+      name: trimmedName,
+      status: createForm.value.status,
+      saas_plan_id: createForm.value.planId,
     })
     ElMessage.success('Klub yaratildi')
+
+    await logAuditEvent({
+      action: 'tenant.create',
+      target_id: data?.data?.id ?? null,
+      target_name: trimmedName,
+      performed_by: auth.admin?.email || null,
+    })
+
     createOpen.value = false
     page.value = 1
     await load()
+  } catch (error) {
+    console.error('[Tenants] yaratishda xato', error)
   } finally {
     creating.value = false
   }
